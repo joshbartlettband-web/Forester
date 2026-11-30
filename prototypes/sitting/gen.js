@@ -11,18 +11,19 @@
 (function (root) {
 'use strict';
 const K = root.SITTING, HIST = root.HISTORY || [];
-Object.assign(K.PLACE, { agate: 'Agate', northplatte: 'North Platte', republican: 'the Republican', fortrob: 'Fort Robinson', kimball: 'Kimball County', sidney: 'Sidney', alliance: 'Alliance' });
+Object.assign(K.PLACE, { agate: 'Agate', northplatte: 'North Platte', republican: 'the Republican', fortrob: 'Fort Robinson', kimball: 'Kimball County', sidney: 'Sidney', alliance: 'Alliance',
+  hudsonmeng: 'Hudson-Meng', blackbird: 'Blackbird Hill', winnebago: 'Winnebago', santee: 'Santee', genoa: 'Genoa', neligh: 'Neligh', bigblue: 'the Big Blue', walthill: 'Walthill', macy: 'Macy' });
 const pick = (a, r) => a[Math.floor(r() * a.length)];
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
 /* ---------- the land, west to east ---------- */
 const REGIONS = [
   { name: 'the planted forest', places: ['halsey'], biome: 'forest' },
-  { name: 'the Sandhills', places: ['sandhills', 'thedford', 'dismal'], biome: 'dunes' },
-  { name: 'the Loup valleys', places: ['loup', 'brokenbow'], biome: 'river' },
-  { name: 'the Platte', places: ['platte', 'kingsley', 'lexington'], biome: 'river' },
-  { name: 'the farm country', places: ['columbus', 'mainstreet', 'archway'], biome: 'fields' },
-  { name: 'toward the river', places: ['capitol', 'nebraskacity', 'omaha', 'ponca'], biome: 'town' },
+  { name: 'the Sandhills', places: ['sandhills', 'thedford', 'dismal'], biome: 'dunes', near: ['hudsonmeng', 'fortrob', 'agate', 'alliance'], nations: ['Lakota'] },
+  { name: 'the Loup valleys', places: ['loup', 'brokenbow'], biome: 'river', near: ['genoa'], nations: ['Pawnee'] },
+  { name: 'the Platte', places: ['platte', 'kingsley', 'lexington'], biome: 'river', near: ['republican', 'northplatte'], nations: ['Pawnee'] },
+  { name: 'the farm country', places: ['columbus', 'mainstreet', 'archway'], biome: 'fields', near: ['genoa', 'bigblue'], nations: ['Pawnee', 'Otoe-Missouria'] },
+  { name: 'toward the river', places: ['capitol', 'nebraskacity', 'omaha', 'ponca'], biome: 'town', near: ['macy', 'walthill', 'winnebago', 'santee', 'blackbird', 'neligh', 'niobrara'], nations: ['Omaha', 'Ho-Chunk', 'Ponca', 'Santee Dakota'] },
 ];
 const STOPS = 12, LVL = +(root.HALSEY_LVL || .72);   // how fast thresholds climb per stop
 const regionAt = i => REGIONS[Math.min(REGIONS.length - 1, Math.floor(i / STOPS * REGIONS.length))];
@@ -42,6 +43,8 @@ const LAST = ['Ahmed', 'Alvarez', 'Andersen', 'Arriaga', 'Bauer', 'Becker', 'Ber
   'Hartmann', 'Hoang', 'Holm', 'Jelinek', 'Jensen', 'Johnson', 'Kaiser', 'Kovar', 'Krause', 'Lindqvist', 'Majok', 'Mendoza', 'Meyer', 'Murphy', 'Nguyen', 'Novak', 'Nyberg', 'Okafor', 'Okamoto',
   'Olsen', 'Ortega', 'Pham', 'Price', 'Quinn', 'Raman', 'Reyes', 'Rasmussen', 'Ruiz', 'Schmidt', 'Shah', 'Simmons', 'Sorensen', 'Svoboda', 'Thao', 'Tran', 'Vasquez', 'Vogel', 'Walsh', 'Weber',
   'Whitfield', 'Yilmaz', 'Zeman'];
+/* plain, common surnames for tellers of the nations: common across the country, so none points at a real family */
+const PLAIN = ['Walker', 'Parker', 'Grant', 'Harris', 'Thomas', 'Robinson', 'Miller', 'Carter', 'Allen', 'Young', 'Hill', 'Brooks', 'Fisher', 'Mitchell', 'Taylor', 'Wilson', 'Clark', 'Turner'];
 const WORK = [
   ['keeps the lamp at the crossing', 'Light'], ['walks the pivots in the morning', 'Work'], ['counts cranes for the record', 'Animals'], ['copies the deed books by hand', 'Work'],
   ['fixes windmills nobody else will climb', 'Weather'], ['keeps bees', 'Weather'], ['runs the ferry', 'Water'], ['sweeps the empty elevator', 'Work'], ['teaches the six kids left in the school', 'Kin'],
@@ -126,15 +129,19 @@ function story(r, { theme, place, era, rarity = 'uncommon', people = [], cost, a
   const c = { id: `g${++gid}-${Math.floor(r() * 1e6).toString(36)}`, title, quote, theme, place, era, event, cost, v, w: 2, art: artFor(theme, place, r), people: [...people], rarity, rare: rarity === 'rare', gen: true };
   K.price(c); return c;
 }
-function found(r, { place, theme, region }) {
+function fromHistory(h, r) {
+  const credit = h.nation ? `${h.nation} history` : 'From the record';
+  const c = { id: `${h.id}-${Math.floor(r() * 1e5).toString(36)}`, title: h.title, quote: h.quote, theme: h.theme, place: h.place, era: h.era, year: h.year, event: h.event,
+    cost: 1, v: 2, w: 2, people: [], rarity: 'uncommon', found: 'history', fact: h.fact, src: h.src, nation: h.nation,
+    art: IMG[h.place] ? { kind: 'render', src: `img/${IMG[h.place]}.jpg`, over: `sketches/${pick(ART[h.theme], r)}.png`, credit } : { kind: 'drawing', src: `sketches/${pick(ART[h.theme], r)}.png`, credit } };
+  return K.price(c);
+}
+function found(r, { place, theme, region, nation }) {
+  const own = nation ? HIST.filter(h => h.nation === nation) : [];
+  if (own.length && r() < .8) return fromHistory(pick(own, r), r);
   /* a real Nebraska story, or one of the written cards: places on this stretch of the road first */
-  const near = HIST.filter(h => region.places.includes(h.place) || h.theme === theme);
-  if (near.length && r() < .65) {
-    const h = pick(near, r), c = { id: `${h.id}-${Math.floor(r() * 1e5).toString(36)}`, title: h.title, quote: h.quote, theme: h.theme, place: h.place, era: h.era, year: h.year, event: h.event,
-      cost: 1, v: 2, w: 2, people: [], rarity: 'uncommon', found: 'history', fact: h.fact, src: h.src,
-      art: IMG[h.place] ? { kind: 'render', src: `img/${IMG[h.place]}.jpg`, over: `sketches/${pick(ART[h.theme], r)}.png`, credit: 'From the record' } : { kind: 'drawing', src: `sketches/${pick(ART[h.theme], r)}.png`, credit: 'From the record' } };
-    K.price(c); return c;
-  }
+  const near = HIST.filter(h => region.places.includes(h.place) || (region.near || []).includes(h.place) || h.theme === theme);
+  if (near.length && r() < .65) return fromHistory(pick(near, r), r);
   const written = K.CARDS.filter(c => !c.small && !c.gen && !c.found && c.rarity !== 'basic' && !/^(metta|velzoe)/.test(c.id) && (region.places.includes(c.place) || c.theme === theme));
   if (!written.length) return null;
   const w = pick(written, r);
@@ -165,6 +172,12 @@ function teller(G, { place, kind, stop, region, past }) {
   const T = { id, name, place, placeName: cap(K.PLACE[place] || place), img: `img/${IMG[place] || 'halsey-rows'}.jpg`,
     drawing: face.d, photo: face.p || `img/${IMG[place] || 'halsey-rows'}.jpg`, job, want, line: pick(LINES[want], r), gen: true,
     reservation: { text: RESERVE[rtheme], tag: ['theme', rtheme] }, stories: [] };
+  /* about one in five people met near a nation's homeland are of that nation; Pawnee and Otoe-Missouria
+     people come up from Oklahoma, where their nations were removed to */
+  if (region.nations && kind !== 'bridge' && r() < (region.nations.length > 2 ? .35 : .2)) {
+    T.nation = pick(region.nations, r); T.visiting = ['Pawnee', 'Otoe-Missouria'].includes(T.nation);
+    used.delete(name); do { name = `${pick(FIRST, r)} ${pick(PLAIN, r)}`; } while (used.has(name)); used.add(name); T.name = name;
+  }
   const n = Math.round(10 + stop * 1.6);
   T.intents = [{ kind: 'ask', tag: ['theme', want], label: `Asks about ${want.toLowerCase()}` }, { kind: 'doubt', n }, { kind: 'own' },
     r() < .5 ? { kind: 'quiet' } : { kind: 'ask', tag: ['place', place], label: `Asks about ${K.PLACE[place] || place}` }];
@@ -175,7 +188,7 @@ function teller(G, { place, kind, stop, region, past }) {
   const themes = [want, lean, pick(THEMES, r), pick(THEMES, r)];
   const avoid = new Set();
   for (let i = 0; i < 3; i++) cards.push(story(r, { theme: themes[i], place, era: pick(ERAS.slice(3), r), rarity: i === 0 && r() < .3 ? 'rare' : 'uncommon', people: [id], avoid }));
-  const f = r() < .08 ? family(r) : found(r, { place, theme: want, region });
+  const f = !T.nation && r() < .08 ? family(r) : found(r, { place, theme: want, region, nation: T.nation });
   if (f && !cards.some(c => c.title === f.title)) cards.push(f);
   if (past) {   // a collector from an earlier Survey: their stories are the ones they kept
     T.name = past.name; T.job = `made the Survey before you, and ${past.ending ? { sign: 'signed', refuse: 'refused, and stayed', water: 'came back from the water' }[past.ending] : 'never finished'}`;

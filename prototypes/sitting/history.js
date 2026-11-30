@@ -2,11 +2,13 @@
    Each is a real event, checked against the sources listed (docs/nebraska-stories.md has the notes).
    The quote is a teller passing it on in the game's voice, never words put in a real person's mouth.
    Where sources disagree, the quote stays on the side they agree on.
-   Native nations' histories are held back until they can be told with consultation (see the doc).
-   Fields: id, title, quote, theme, place, era, year, event, fact, src */
+   Native nations' histories are told here too, from the nations' own and public sources (see the doc); if the
+   game is ever shared, the owner will take them to trusted Native advisors first. Sacred matters are named,
+   never described. `nation` marks a story as a nation's own history, so a teller from that nation can carry it.
+   Fields: id, title, quote, theme, place, era, year, event, fact, src, nation */
 (function (root) {
 'use strict';
-const H = (id, title, quote, theme, place, era, year, event, fact, src) => ({ id, title, quote, theme, place, era, year, event, fact, src });
+const H = (id, title, quote, theme, place, era, year, event, fact, src, nation) => ({ id, title, quote, theme, place, era, year, event, fact, src, nation });
 const HISTORY = [
   // deep time
   H('h-ashfall', 'The rhinos that stood in the ash', 'The little horses went first. The rhinos stood around the water hole for weeks, breathing it.', 'Animals', 'ashfall', 'Deep time', '12 million years ago', 'Spare',
@@ -80,9 +82,47 @@ const HISTORY = [
     'After the March 2019 bomb cyclone, an ice run destroyed the Spencer Dam on the Niobrara before dawn on March 14. A wall of water and ice took out bridges downstream, part of the state’s worst flooding on record.', 'National Weather Service; Association of State Dam Safety Officials'),
   H('h-yazidi', 'The cemetery in Malcolm', 'They came from Sinjar after 2014. The first thing they bought together was a place to bury people. That’s how you know you’re staying.', 'Kin', 'capitol', 'Flood years', 'from 2014', 'Spare',
     'Lincoln has the largest Yazidi community in the United States, several thousand people, many of whom arrived after the 2014 attacks on Sinjar. The community established its own cemetery near Malcolm.', 'Nebraska Public Media; History Nebraska, “What We Carried”'),
+  // the nations' own histories
+  H('h-hudsonmeng', 'Six hundred bison in one place', 'Ten thousand years ago. Nobody agrees how they all died there. One of them had a spear point in its ribs.', 'Animals', 'hudsonmeng', 'Deep time', 'about 10,000 years ago', 'Find',
+    'The Hudson-Meng bonebed northwest of Crawford holds the remains of up to 600 bison from about 10,000 years ago, with stone points made by the people who hunted here. Whether they were driven, hunted over many seasons, or died some other way is still argued.', 'USDA Forest Service; Archaeology magazine'),
+  H('h-blackbird', 'The chief on the hill above the river', 'The sickness took a third of the people that year. He’s up on the hill over the Missouri, still.', 'Kin', 'blackbird', 'Trail years', 'about 1800', 'Spare',
+    'Around 1800 smallpox killed roughly a third of the Omaha (Umoⁿhoⁿ) people, among them the leader Blackbird, buried on the hill south of present-day Macy that carries his name. Lewis and Clark climbed it to visit his grave in August 1804.', 'National Park Service', 'Omaha'),
+  H('h-lodges', 'Lodges like hills along the Loup', 'Earth over a timber frame, room for a whole family. From the bluff a village looked like the ground had stood up.', 'Work', 'loup', 'Trail years', '1800s', 'Repeat',
+    'For centuries Pawnee bands lived in permanent villages of dome-shaped earth lodges, the Skiri along the Loup and the other bands along the Platte, farming and hunting bison. An 1857 treaty left them a reservation on the Loup around Genoa.', 'History Nebraska; Oklahoma Historical Society', 'Pawnee'),
+  H('h-hochunk', 'Land bought with their own money', 'Moved out of Wisconsin, out of Minnesota, out of Dakota. In 1865 they bought land from the Omaha and stayed.', 'Kin', 'winnebago', 'Trail years', '1865', 'Spare',
+    'After removals from Wisconsin and Minnesota and a hard time at Crow Creek in Dakota Territory, many Ho-Chunk (Winnebago) people came to the Omaha in 1865 and bought part of the Omaha reservation with their own funds. It is the Winnebago Reservation today.', 'History Nebraska', 'Ho-Chunk'),
+  H('h-santee', 'Where the Niobrara meets the Missouri', 'Sent away after the war in Minnesota, then moved again. Since 1866 they’ve been where the two rivers meet.', 'Leaving', 'santee', 'Trail years', '1866', 'Repeat',
+    'After the U.S.–Dakota War of 1862, most Santee Dakota were removed to Crow Creek in 1863 and then, in 1866, to Knox County near the mouth of the Niobrara, where the Santee Sioux Nation lives today.', 'History Nebraska; Nebraska State Historical Society', 'Santee Dakota'),
+  H('h-massacrecanyon', 'The last buffalo hunt', 'They were butchering on the rise when it started. After that summer the Pawnee never hunted buffalo in Nebraska again.', 'Animals', 'republican', 'Sod years', 'August 5, 1873', 'Risk',
+    'On August 5, 1873, a large Oglala and Sicangu (Brulé) Lakota force attacked a Pawnee buffalo-hunting party in a canyon in Hitchcock County; Sky Chief was among the first killed. It was one of the last large battles between Native nations. The Pawnee Nation regards the site as its most important in Nebraska. Counts of the dead differ.', 'History Nebraska; Pawnee Tribal Historic Preservation Office', 'Pawnee'),
+  H('h-pawneeleave', 'A year of leaving', 'They went south in groups, the fall of ’74 to the fall of ’75. The town at Genoa grew up on what had been theirs.', 'Leaving', 'genoa', 'Sod years', '1874–75', 'Spare',
+    'Under settler pressure, after epidemics and raids had cut their numbers sharply, the Pawnee left their Loup reservation for Indian Territory in groups from fall 1874 to October 1875. The Pawnee Nation of Oklahoma is headquartered in Pawnee, Oklahoma.', 'Oklahoma Historical Society; History Nebraska', 'Pawnee'),
+  H('h-whitebuffalogirl', 'The grave a town was asked to keep', 'She was a year and a half. Her parents asked the people of Neligh to look after her. There are always flowers.', 'Kin', 'neligh', 'Sod years', 'May 1877', 'Spare',
+    'On the Ponca removal to Indian Territory in 1877, White Buffalo Girl, the 18-month-old daughter of Black Elk and Moon Hawk, died near Neligh. Her parents asked the townspeople to care for her grave, and Neligh still does. Standing Bear made the same request at Milford, where his daughter Prairie Flower was buried.', 'History Nebraska; Nebraska Studies', 'Ponca'),
+  H('h-crazyhorse', 'He came in that spring', 'He surrendered at the agency in May. By September he was dying on the floor of the adjutant’s office.', 'Leaving', 'fortrob', 'Sod years', 'September 5, 1877', 'Risk',
+    'The Oglala Lakota leader Crazy Horse surrendered at Camp Robinson in May 1877. On September 5, during an attempt to imprison him that may have begun with a misunderstanding, a soldier bayoneted him, and he died that night.', 'National Park Service; History Nebraska', 'Lakota'),
+  H('h-bearshield', 'He carried his son home', 'In January, with his son’s bones, because he’d promised to bury him by the Niobrara. The army stopped them. He kept the promise anyway.', 'Leaving', 'niobrara', 'Sod years', '1879', 'Risk',
+    'In Indian Territory, Standing Bear’s eldest son, Bear Shield, died asking to be buried in the Ponca homeland. In January 1879 Standing Bear set out north with about thirty people. They were arrested and held at Fort Omaha; after the trial he buried his son by the Niobrara and lived there until 1908.', 'National Park Service; History Nebraska', 'Ponca'),
+  H('h-iamaman', 'An Indian is a person', 'He held up his hand in the courtroom. Prick it and I feel pain. The blood is the same color as yours.', 'Kin', 'omaha', 'Sod years', 'May 1879', 'Chain',
+    'In Standing Bear v. Crook, heard in Omaha, Judge Elmer Dundy ruled on May 12, 1879 that an Indian is a person under the law of habeas corpus, and freed the Ponca prisoners. Standing Bear’s words to the court are remembered in several versions.', 'History Nebraska; Library of Congress; U.S. Courts', 'Ponca'),
+  H('h-brighteyes', 'Bright Eyes, back east', 'She stood up in front of crowds in Boston and told them what had happened to the Ponca. They hadn’t known.', 'Work', 'omaha', 'Sod years', '1879–80', 'Chain',
+    'Susette La Flesche, an Omaha writer known on tour as Bright Eyes, traveled east with Standing Bear and her brother Francis in 1879 and 1880, speaking about the Ponca removal and Native rights.', 'History Nebraska; National Women’s History Museum', 'Omaha'),
+  H('h-bigblue', 'The Big Blue, sold off', 'Half wanted to go and half wanted to stay. In the fall of ’81 the last of them walked south.', 'Leaving', 'bigblue', 'Sod years', '1881', 'Risk',
+    'The Otoe-Missouria held a reservation on the Big Blue River at the Kansas line from 1854. Divided over staying or going, they saw it sold in 1876 and 1881, and the last families left for Indian Territory in October 1881. In 1955 they won a claim for not being paid its fair value.', 'Oklahoma Historical Society; History Nebraska', 'Otoe-Missouria'),
+  H('h-cheyennebreakout', 'The January breakout', 'They’d walked from Indian Territory to go home north. In January they broke out of the barracks into the snow.', 'Weather', 'fortrob', 'Sod years', 'January 1879', 'Risk',
+    'Dull Knife’s (Morning Star’s) band of Northern Cheyenne, held at Fort Robinson after their trek north, broke out of the barracks on January 9, 1879; soldiers pursued them until January 22, and many were killed. Northern Cheyenne youth run the Fort Robinson Outbreak Spiritual Run every year.', 'History Nebraska', 'Northern Cheyenne'),
+  H('h-genoaschool', 'The school at Genoa', 'Children from forty nations. More than a hundred died there, and nobody can find where they’re buried.', 'Kin', 'genoa', 'Planting years', '1884–1934', 'Risk',
+    'The federal Genoa Indian Industrial School (1884–1934), on former Pawnee land, held up to 600 students from more than 40 nations. Researchers have identified 102 students who died there, likely more. The search for its lost cemetery goes on.', 'History Nebraska; Nebraska Public Media', 'many nations'),
+  H('h-picotte', 'The doctor from Walthill', 'She went east to study medicine and came home. In 1913 she built a hospital in Walthill.', 'Work', 'walthill', 'Planting years', '1889 and 1913', 'Find',
+    'Susan La Flesche Picotte of the Omaha Nation earned her medical degree in 1889, the first Native American woman to do so, and served her people for the rest of her life. The hospital she built at Walthill in 1913 is a National Historic Landmark.', 'National Park Service; History Nebraska; National Library of Medicine', 'Omaha'),
+  H('h-poncarestored', 'Ended, then restored', 'In 1966 the government said they weren’t a tribe anymore. They spent twenty-four years making it say they were.', 'Kin', 'niobrara', 'Pivot years', '1966–1990', 'Chain',
+    'Federal recognition of the Ponca Tribe of Nebraska was terminated in 1966. After years of petitioning, the Ponca Restoration Act restored it on October 31, 1990.', 'U.S. Code (Public Law 101-484); Bureau of Indian Affairs', 'Ponca'),
+  H('h-reburial', 'Bringing them home', 'The state had nearly fifteen hundred of the dead in boxes. In 1989 the nations made it give them back.', 'Kin', 'capitol', 'Pivot years', '1989', 'Spare',
+    'After learning that the State Historical Society held the remains of nearly 1,500 ancestors, Native nations, the Pawnee among the first, won Nebraska’s 1989 burial protection law, a year before the federal one. Remains of more than 550 people were returned to the Pawnee for reburial.', 'History Nebraska', 'Pawnee'),
+  H('h-sacredpole', 'The Venerable Man came home', 'A hundred years in a museum in Massachusetts. In 1989 he came back to the people at Macy.', 'Kin', 'macy', 'Pivot years', '1989', 'Spare',
+    'The Omaha Sacred Pole, Umoⁿ’hoⁿ’ti, the Venerable Man, went to Harvard’s Peabody Museum in 1888. In July 1989 it was returned to the Omaha at Macy. It is sacred, and what it means belongs to the Omaha.', 'University of Nebraska, Omaha Tribe project; Peabody Museum', 'Omaha'),
+  H('h-statue', 'Standing Bear in the Capitol', 'They took William Jennings Bryan out of Statuary Hall and put Standing Bear in.', 'Light', 'capitol', 'Flood years', 'September 2019', 'Find',
+    'In September 2019 Nebraska replaced its statue of William Jennings Bryan in the U.S. Capitol’s National Statuary Hall with a bronze of Ponca Chief Standing Bear by Benjamin Victor.', 'Architect of the Capitol; U.S. House', 'Ponca'),
 ];
-/* held for consultation: Native nations' histories (see docs/nebraska-stories.md). Listed so they aren't forgotten. */
-const HELD = ['Standing Bear’s trial in Omaha, 1879', 'The Ponca removal of 1877', 'The Pawnee villages on the Loup and Platte', 'The Northern Cheyenne breakout at Fort Robinson, 1879',
-  'The Hudson-Meng bison bonebed', 'The Omaha nation and Winter Quarters', 'Lone Tree as a Pawnee landmark'];
-root.HISTORY = HISTORY; root.HISTORY_HELD = HELD;
+root.HISTORY = HISTORY;
 })(typeof window !== 'undefined' ? window : globalThis);
