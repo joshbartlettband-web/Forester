@@ -55,3 +55,13 @@ Requirements: `pip install fonttools brotli potracer pymupdf reportlab pillow nu
 Still missing: &, @, $. K and Q are stand-ins (k and O). A filled template would replace the rough letters.
 
 The current font is in `art/fonts/`.
+
+## Building from written-out alphabets (Nov 30)
+
+The current **Halsey Hand** comes from the alphabet pages in *Sketches for Halsey, NE* (pages 7 and 11): capitals and lowercase written in order, two or three times each.
+
+1. `alphabets/segment.py` renders each page, finds the pen marks, sorts them into the written rows and joins the strokes of one letter (E, k, i). Each row's letters are labelled by position, so no picking by eye.
+2. `alphabets/cut.py` keeps every row whose letter count matches what was written. Rows where two letters touch (f and g) or one letter came apart (D) are skipped, since every letter has another copy. It writes `samples.pkl` and `picks.json`.
+3. `from_alphabet.py` builds the font. Letters are sized by type and redrawn with one even pen, up to three variants each. Digits and punctuation, which the alphabets don't have, are redrawn from the earlier notes font (`art/fonts/HalseyHand-notes.*`) with the same pen.
+
+Real K and Q now. The lowercase a is written the way the owner writes it, close to a u.

@@ -7,6 +7,30 @@
   "source": "Sketch 2",
   "ar": 0.8222
  },
+ "bird-gull": {
+  "kind": "creature",
+  "habitat": [
+   "sandbar"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 0.6819
+ },
+ "bird-head": {
+  "kind": "creature",
+  "habitat": [
+   "any"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 1.7322
+ },
+ "bird-plover": {
+  "kind": "creature",
+  "habitat": [
+   "sandbar"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 0.9691
+ },
  "bird-woman": {
   "kind": "portrait",
   "habitat": [
@@ -14,6 +38,14 @@
   ],
   "source": "Sketch 2",
   "ar": 0.8278
+ },
+ "bluffs": {
+  "kind": "landmark",
+  "habitat": [
+   "ridge"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 2.1114
  },
  "bulb": {
   "kind": "emblem",
@@ -38,6 +70,46 @@
   ],
   "source": "Tasks",
   "ar": 1.0619
+ },
+ "cloud-long": {
+  "kind": "plate",
+  "habitat": [
+   "sky"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 1.659
+ },
+ "cloud-low": {
+  "kind": "plate",
+  "habitat": [
+   "sky"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 2.3607
+ },
+ "cloud-small": {
+  "kind": "plate",
+  "habitat": [
+   "sky"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 0.959
+ },
+ "cloud-tall": {
+  "kind": "plate",
+  "habitat": [
+   "sky"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 2.1114
+ },
+ "coneflower": {
+  "kind": "plate",
+  "habitat": [
+   "prairie"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 0.7069
  },
  "crane-dance": {
   "kind": "creature",
@@ -147,6 +219,14 @@
   "source": "Sketches",
   "ar": 1.1413
  },
+ "dancer": {
+  "kind": "character",
+  "habitat": [
+   "any"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 0.6764
+ },
  "doodles": {
   "kind": "emblem",
   "habitat": [
@@ -154,6 +234,46 @@
   ],
   "source": "Tasks",
   "ar": 0.6042
+ },
+ "face-bald": {
+  "kind": "portrait",
+  "habitat": [
+   "card"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 0.7675
+ },
+ "face-bun": {
+  "kind": "portrait",
+  "habitat": [
+   "card"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 0.7917
+ },
+ "face-curls": {
+  "kind": "portrait",
+  "habitat": [
+   "card"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 1.0496
+ },
+ "face-grin": {
+  "kind": "portrait",
+  "habitat": [
+   "card"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 0.5913
+ },
+ "face-spikes": {
+  "kind": "portrait",
+  "habitat": [
+   "card"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 0.5917
  },
  "face1": {
   "kind": "portrait",
@@ -227,6 +347,14 @@
   ],
   "source": "Sketches",
   "ar": 0.7264
+ },
+ "sheriff": {
+  "kind": "portrait",
+  "habitat": [
+   "card"
+  ],
+  "source": "Sketches for Halsey, NE, Nov 2026",
+  "ar": 0.5319
  },
  "starburst": {
   "kind": "emblem",
