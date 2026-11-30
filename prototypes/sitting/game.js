@@ -200,6 +200,15 @@ for (const [id, ps] of Object.entries(GLUE)) { const c = CARDS.find(c => c.id ==
 /* what a card is worth on its own, for comparing a draft to your deck's average */
 const strength = c => Math.round(c.w * c.v / (EVMULT[c.event] ?? 1) / Math.max(1, c.cost) * 10) / 10;
 const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
+/* a generated card's weight from the same value budget as the written ones */
+function price(c) {
+  const rar = c.rarity || 'uncommon';
+  c.v = Math.max(1, Math.min(c.v, rar === 'basic' ? 1 : rar === 'uncommon' ? 2 : 3));
+  c.w = Math.max(2, Math.round(BUDGET[rar][Math.min(2, c.cost)] * (EVMULT[c.event] ?? 1) / c.v));
+  return c;
+}
+/* the generated Survey registers the people and stories it makes up as you meet them */
+function register({ cards = [], tellers = [] }) { for (const c of cards) CARD[c.id] = c; for (const t of tellers) TELLER[t.id] = t; }
 const START = ['talk-weather', 'talk-kin', 'rows', 'hail', 'bridge-thing', 'tree-lights', 'walked-rows', 'fence-posts', 'turtle', 'stock-tank', 'fog-cranes', 'power'];
 const PLACE = { halsey: 'Halsey', thedford: 'Thedford', sandhills: 'the Sandhills', dismal: 'the Dismal', brokenbow: 'Broken Bow', loup: 'the North Loup', platte: 'the Platte', archway: 'the Archway', columbus: 'Columbus', mainstreet: 'Main Street', courthouse: 'the Courthouse', omaha: 'Omaha', bridge: 'the bridge', door: 'the door in the hill', scottsbluff: 'Scotts Bluff',
   kingsley: 'Kingsley Dam', niobrara: 'the Niobrara', toadstool: 'Toadstool', oneill: 'O’Neill', ashfall: 'Ashfall', lexington: 'Lexington', nebraskacity: 'Nebraska City', capitol: 'the Capitol', ponca: 'Ponca', techhigh: 'Tech High' };
@@ -381,10 +390,11 @@ const ROAD = [
 
 const DAYS = 4, TRUST = 3, HAND = 5, MAX_TELL = 3, START_STANDING = 10, MAX_STANDING = 12, COLS = 8;
 const RANKS = [[0, 'Noted'], [1300, 'Entered'], [1800, 'Recorded'], [2200, 'Indexed'], [2550, 'Bound into the record']];
+const RANKS_WALK = [[0, 'Noted'], [2000, 'Entered'], [2800, 'Recorded'], [3400, 'Indexed'], [4000, 'Bound into the record']];   // the generated walk: twelve stops
 const ENDINGS = {
   sign: { title: 'You sign', text: 'Your testimony goes into the record with everyone else’s. Somebody will read it in a hundred years and know exactly where the cranes stood.' },
-  refuse: { title: 'You refuse, and stay', text: 'You keep your stories. You live outside the agreement but inside its presence, like Frank by the Dismal. People still wave.' },
-  water: { title: 'You take the water', text: 'You walk down past Imani’s bridge, and you get in, and then you’re from somewhere else.' },
+  refuse: { title: 'You refuse, and stay', text: 'You keep your stories. You live outside the agreement but inside its presence, like the holdouts. People still wave.' },
+  water: { title: 'You take the water', text: 'You walk down under the bridge, and you get in, and then you’re from somewhere else.' },
 };
 
 /* ---------------- helpers ---------------- */
@@ -440,9 +450,9 @@ function makeMap(r) {
   }
   return cols;
 }
-const nodeById = (G, id) => { const [c, i] = id.split('-').map(Number); return G.map[c][i]; };
+const nodeById = (G, id) => { if (G.walk) return G.walk.nodes[id]; const [c, i] = id.split('-').map(Number); return G.map[c][i]; };
 function threshold(node) {
-  const base = Math.round((120 + 48 * node.c) / 10) * 10;
+  const base = Math.round((120 + 48 * (node.lvl ?? node.c)) / 10) * 10;   // the generated walk sets lvl: twelve stops climb slower than eight columns
   return node.kind === 'holdout' ? Math.round(base * 1.25 / 10) * 10 : node.kind === 'bridge' ? 390 : base;
 }
 
@@ -462,6 +472,8 @@ function startSitting(G, node) {
   /* a teller starts anywhere in their cycle but never opens with a doubt, so the same person plays differently each run */
   const opens = T.boss ? [0] : T.intents.map((x, i) => i).filter(i => T.intents[i].kind !== 'doubt');   // Imani, the finale, always opens the same way
   S.intentI = pickR(opens, r); S.intent = T.intents[S.intentI];
+  /* the collector's reputation travels ahead of them: a reservation about what they've become is already answered */
+  if (G.me && G.me.becoming && T.reservation && T.reservation.tag[0] === 'theme' && T.reservation.tag[1] === G.me.becoming && !T.holdout) { S.reservation = false; S.heard = true; }
   drawN(S, HAND, r); applyStartIntent(S, G);
   G.S = S; return S;
 }
@@ -568,7 +580,49 @@ function finishSitting(G, out = {}) {
   G.score += S.scored;
   if (S.result === 'lost') { G.standing -= 3; if (G.standing <= 0) { G.over = true; G.struck = true; } }
   G.history.push({ teller: S.T.id, kind: S.node.kind, cred: S.cred, threshold: S.threshold, result: S.result, day: Math.min(S.day, DAYS) });
+  const told = new Set(); for (const l of S.log) if (l.t === 'tell') for (const c of l.cards) told.add(c.uid);
+  out.drift = G.walk ? weather(G, told) : [];
   out.result = S.result; return out;
+}
+
+/* ---------------- drift ----------------
+   A story you carry and don't tell changes. Every sitting it sits in your deck untold, it gets older; from the
+   second, it may shift: grow in the telling, fade, move to another place or era, go strange, lose or gain a
+   person, change shape. Telling it settles it: that's how it's told now. The card keeps every change, with
+   the old words struck through. */
+const ERA_DRIFT = ['Sod years', 'Planting years', 'Dust years', 'War years', 'Pivot years', 'Flood years', 'Later'];
+function strike(c, r, G) {
+  const words = c.quote.split(' '), ok = words.map((w, i) => i > 0 && w.replace(/[^A-Za-z]/g, '').length > 3 ? i : -1).filter(i => i >= 0);
+  const pool = G.deck.filter(d => d !== c && !d.small).flatMap(d => d.quote.split(' ')).map(w => w.replace(/[^A-Za-z’']/g, '')).filter(w => w.length > 3);
+  if (!ok.length || !pool.length) return;
+  const i = pickR(ok, r), old = words[i], tail = old.match(/[^A-Za-z’']*$/)[0], nw = pickR(pool, r).toLowerCase() + tail;
+  c.shown = (c.shown || c.quote).replace(old, `~~${old.replace(/[^A-Za-z’']/g, '')}~~ ${nw}`);
+  words[i] = nw; c.quote = words.join(' ');
+}
+function weather(G, told) {
+  if (root.HALSEY_NODRIFT) return [];
+  const r = G.r, out = [];
+  for (const c of G.deck) {
+    if (c.small) continue;
+    if (told.has(c.uid)) { c.idle = 0; continue; }
+    c.idle = (c.idle || 0) + 1;
+    if (c.idle < 2 || (c.drift || []).length >= 4 || r() > .3 + .15 * (c.idle - 2)) continue;
+    const others = G.deck.filter(d => d !== c && !d.small), met = (G.walk && G.walk.met) || [];
+    const moves = ['grow', 'fade', 'place', 'era', 'strange', 'shape', c.people.length ? 'forget' : 'someone'];
+    const m = pickR(moves, r); let note;
+    if (m === 'grow' && c.v < 4) { c.v++; c.w = Math.max(2, c.w - 1); note = 'Grew in the telling: +1 vivid, −1 weight'; strike(c, r, G); }
+    else if (m === 'fade') { const w = c.w; c.w = Math.max(2, Math.round(c.w * .7)); note = `Faded: weight ${w} → ${c.w}`; c.shown = (c.shown || c.quote).replace(/(\S+\s+\S+)([.”"]*)$/, '~~$1~~$2'); }
+    else if (m === 'place' && others.length) { const p = pickR(others, r).place; if (p === c.place) continue; note = `Moved: now it happened at ${PLACE[p] || p}`; c.place = p; }
+    else if (m === 'era') { const e = pickR(ERA_DRIFT.filter(e => e !== c.era), r); note = `Drifted: now it’s from the ${e.toLowerCase()}`; c.era = e; }
+    else if (m === 'strange' && c.theme !== 'Strange') { c.theme = 'Strange'; c.event = 'Risk'; c.w += 3; note = 'Went strange: now Strange, and Risk, +3 weight'; strike(c, r, G); }
+    else if (m === 'shape') { const e = pickR(['Find', 'Chain', 'Risk', 'Spare', 'Repeat'].filter(e => e !== c.event), r); note = `Changed shape: ${c.event || 'small talk'} → ${e}`; c.event = e; }
+    else if (m === 'forget') { c.people = []; note = 'Forgot who told it'; }
+    else if (m === 'someone' && met.length) { const t = pickR(met, r); c.people = [...c.people, t]; note = `Somebody else is in it now: ${TELLER[t] ? TELLER[t].name.split(' ')[0] : t}`; strike(c, r, G); }
+    else continue;
+    c.drift = [...(c.drift || []), note]; c.idle = 0;
+    out.push({ card: c, note });
+  }
+  return out;
 }
 
 /* the trade: three of their stories, one of them maybe a story you gave away, retold */
@@ -612,8 +666,8 @@ function roadChoose(G, ev, choice) {
   return out;
 }
 function finalScore(G) { return G.score + Math.max(0, G.standing) * 20; }
-function rank(G) { const s = finalScore(G); let r = RANKS[0][1]; for (const [n, name] of RANKS) if (s >= n) r = name; return G.struck ? 'Struck from the record' : r; }
+function rank(G) { const s = finalScore(G); let r = RANKS[0][1]; for (const [n, name] of (G.walk ? RANKS_WALK : RANKS)) if (s >= n) r = name; return G.struck ? 'Struck from the record' : r; }
 
-root.SITTING = { BUDGET, EVMULT, strength, deckAverage, draftValue, CARDS, CARD, START, PLACE, TELLERS, TELLER, KEEPS, ROAD, ENDINGS, DAYS, TRUST, HAND, MAX_TELL, START_STANDING, MAX_STANDING, COLS, RANKS,
-  rng, newRun, reachable, goTo, nodeById, threshold, startSitting, evaluate, canTell, costOf, tell, endTurn, finishSitting, offers, trade, keepOffer, takeKeep, arch, fileValue, canFile, file, roadChoose, finalScore, rank, tagOf };
+root.SITTING = { BUDGET, EVMULT, strength, deckAverage, draftValue, CARDS, CARD, START, PLACE, TELLERS, TELLER, KEEPS, ROAD, ENDINGS, DAYS, TRUST, HAND, MAX_TELL, START_STANDING, MAX_STANDING, COLS, RANKS, RANKS_WALK,
+  rng, newRun, price, register, inst, weather, reachable, goTo, nodeById, threshold, startSitting, evaluate, canTell, costOf, tell, endTurn, finishSitting, offers, trade, keepOffer, takeKeep, arch, fileValue, canFile, file, roadChoose, finalScore, rank, tagOf };
 })(typeof window !== 'undefined' ? window : globalThis);

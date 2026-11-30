@@ -366,7 +366,12 @@ dialog[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden
   .menubtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
   .foot,#note{display:none}
   .ph-only{display:inline}.long{display:none}
-  /* the map: all eight rows on one screen; tap a place to see it */
+  /* the walk: the 3D road fills the screen, the forks sit under it */
+  #mapView:not([hidden]){display:flex!important;flex-direction:column;flex:1;min-height:0;gap:8px}
+  .walkbox{flex:1;min-height:0;height:auto;margin:0 6px}
+  .forks{margin:0 6px 10px}.fork{min-height:64px;padding:8px 10px}.fork .seen{font-size:19px}
+  .me{max-width:62%;font-size:12px;padding:6px 8px}.me .nm{font-size:19px}
+  /* the old map (kept for the map game in git history) */
   #mapView:not([hidden]){display:flex!important;flex-direction:column;flex:1;min-height:0;gap:0}
   #mapView .view-h,#mapView .legend{display:none}
   .map{flex:1;min-height:0;padding:6px 2px 28px;margin:6px 6px 14px;border-radius:12px;box-shadow:0 0 0 4px #8a5a3a,0 0 0 6px var(--ink),0 9px 0 6px var(--ink),inset 0 0 0 2px rgba(255,255,255,.25)}
@@ -498,11 +503,32 @@ dialog .readout.on{transform:translate(-50%,0)}
 @media (max-width:760px){.readout{left:9px;right:9px;top:9px;font-size:12.5px;padding:5px 8px}.readout .rec{font-size:12px}.recsheet{font-size:12.5px;line-height:1.45;padding:8px 9px}}
 @media (prefers-reduced-motion:reduce){.readout .rec::before,.readout .txt::after{animation:none}}
 @media (prefers-reduced-motion:reduce){.card,.bar b,.btn,.node .dot,.kopt{transition:none}.toast{transition:none}.float{animation-duration:.01s}.card.rare .face::after,.node.can .dot,.slot,.num-w,.num-v,.num-t,.card.deal,#lens .card{animation:none}.shake-s,.shake-m,.shake-l{animation:none}}
+
+/* ---------- the walk ---------- */
+.walkbox{position:relative;height:min(64vh,560px);border-radius:14px;overflow:hidden;background:#d8cdb6;box-shadow:0 0 0 4px #8a5a3a,0 0 0 6px var(--ink),0 9px 0 6px var(--ink)}
+#walk3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.pins{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--paper,#f3ecdc);border:3px solid var(--ink);display:grid;place-items:center;font:700 17px/1 var(--hand,cursive);color:var(--ink);box-shadow:0 4px 0 var(--ink);transition:opacity .3s}
+.pin::after{content:"";position:absolute;left:50%;bottom:-11px;width:3px;height:10px;background:var(--ink);transform:translateX(-50%)}
+.me{position:absolute;left:10px;top:10px;max-width:46%;background:rgba(243,236,220,.94);border:2px solid var(--ink);border-radius:10px;padding:8px 11px;box-shadow:0 4px 0 var(--ink);font:500 14px/1.25 var(--ui,system-ui);color:var(--ink)}
+.me .nm{font:400 23px/1 var(--hand,cursive)}.me .be{font-style:italic}.me .said{display:block;margin-top:4px;font:400 16px/1.1 var(--hand,cursive);color:#5a4a3a}
+.stop{position:absolute;right:10px;top:10px;background:var(--ink);color:#f3ecdc;border-radius:8px;padding:5px 9px;font:600 13px/1.2 var(--ui,system-ui)}
+.skipwalk{position:absolute;right:10px;bottom:10px;font:600 13px/1 var(--ui,system-ui);background:rgba(243,236,220,.9);border:2px solid var(--ink);border-radius:8px;padding:7px 10px;cursor:pointer}
+.forks{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
+.fork{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;text-align:left;background:#f3ecdc;border:3px solid var(--ink);border-radius:12px;padding:12px 14px;box-shadow:0 5px 0 var(--ink);cursor:pointer;color:var(--ink)}
+.fork:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--ink)}.fork:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.fork .n{grid-row:span 2;width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font:700 17px/1 var(--hand,cursive)}
+.fork .seen{font:400 22px/1 var(--hand,cursive)}.fork .k{font:600 12px/1.2 var(--ui,system-ui);text-transform:uppercase;letter-spacing:.05em;color:#6a5d4e}
+.fork.k-sitting .n{background:var(--terracotta)}.fork.k-holdout .n{background:#555;color:#fff}.fork.k-road .n{background:#6f9e88}.fork.k-arch .n{background:var(--lilac)}.fork.k-courthouse .n{background:var(--leaf)}.fork.k-bridge .n{background:var(--cobalt);color:#fff}
+.card .qu s{text-decoration-thickness:2px;text-decoration-color:#b7352c;opacity:.75}
+.card .drift{font:400 14px/1.1 var(--hand,cursive);color:#9c3a2c;padding:2px 8px 0}
+.card .fact{font:500 12px/1.3 var(--ui,system-ui);color:#3c3650;padding:4px 8px 0}.card .fact i{display:block;color:#6a5d4e;margin-top:2px}
+.saidlist{font:400 20px/1.2 var(--hand,cursive);margin:0;padding-left:18px}
 </style>
 
 <div class="wrap">
   <div class="top">
-    <h1>Halsey Sittings</h1>
+    <h1>Halsey, NE</h1>
     <div class="stats" aria-live="polite">
       <span><span class="lbl">Standing </span><span class="pips" id="standPips"></span> <b id="stand"></b></span>
       <span class="scorebox"><span class="lbl">Score </span><b id="score"></b></span>
@@ -512,10 +538,10 @@ dialog .readout.on{transform:translate(-50%,0)}
     </div>
   </div>
 
-  <section id="mapView" aria-label="The road to the Missouri" style="display:grid;gap:12px">
-    <div class="view-h"><h2>The road to the Missouri</h2><p id="mapNote"></p></div>
-    <div class="map" id="map"><span class="aerial a1" aria-hidden="true"></span><span class="aerial a2" aria-hidden="true"></span><span class="aerial a3" aria-hidden="true"></span><canvas id="mapFx" aria-hidden="true"></canvas><svg id="mapLines" aria-hidden="true"></svg><div class="mrows" id="mrows"></div></div>
-    <div class="legend"><span><img src="icons/story.svg" alt="">Sitting: a teller</span><span><img src="icons/holdout.svg" alt="">Holdout: harder, and a keepsake</span><span><img src="icons/ties.svg" alt="">The road</span><span><img src="icons/keepsake.svg" alt="">Arch: rest or retell</span><span><img src="icons/filing.svg" alt="">Courthouse: file stories, take a keepsake</span><span><img src="icons/sign.svg" alt="">The bridge</span></div>
+  <section id="mapView" aria-label="The road east" style="display:grid;gap:10px">
+    <div class="walkbox" id="walkbox"><canvas id="walk3d" aria-label="The road east, printed in ink. Drag to look around."></canvas><div class="pins" id="pins" aria-hidden="true"></div>
+      <div class="me" id="me" aria-live="polite"></div><div class="stop" id="stopNo"></div><button type="button" class="skipwalk" id="skipWalk">Skip ahead</button></div>
+    <div class="forks" id="forks" role="group" aria-label="Where the road goes"></div>
   </section>
 
   <div id="sitView" hidden style="display:grid;gap:14px">
@@ -555,8 +581,12 @@ dialog .readout.on{transform:translate(-50%,0)}
 <div id="lens" popover="manual" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="engine.js"></script>
 <script src="game.js"></script>
+<script src="history.js"></script>
+<script src="gen.js"></script>
+<script src="walk.js"></script>
 <script src="sound.js"></script>
 <script src="recorder.js"></script>
 <script src="scene.js"></script>
@@ -620,10 +650,10 @@ function cardHTML(c,{pressed=false,cant=false,tag='button',extra='',full=false}=
   const credit=c.retold?`Retold by ${first(c.retold)}`:c.borrowed?`Theirs, for now`:c.art.credit||(c.people.length?`Told by ${c.people.map(p=>TELLER[p]?first(TELLER[p].name):p[0].toUpperCase()+p.slice(1)).join(' & ')}`:'Yours');
   return`<${tag} class="card th-${c.theme}${c.rare?' rare':''}${cant?' cant':''}${full?' full':''}" data-uid="${c.uid}" ${tag==='button'?`type="button" aria-pressed="${pressed}"`:''} aria-label="${c.title}. Costs ${cost} trust. Weight ${c.w}, vivid ${c.v}. ${c.event?c.event+': '+RULE[c.event]:'Small talk.'}">
     <span class="cost${cost?'':' free'}">${cost}</span><div class="face"><div class="hd"><span class="ti">${c.title}</span></div>
-    ${art(c)}${c.retold?'<span class="flag">Retold</span>':c.borrowed?'<span class="flag">Theirs</span>':c.holdout?'<span class="flag">Unsigned</span>':c.retellings?`<span class="flag">+${c.retellings} vivid</span>`:''}
+    ${art(c)}${c.drift&&c.drift.length?'<span class="flag">Drifted</span>':c.found==='history'?'<span class="flag">From the record</span>':c.retold?'<span class="flag">Retold</span>':c.borrowed?'<span class="flag">Theirs</span>':c.holdout?'<span class="flag">Unsigned</span>':c.retellings?`<span class="flag">+${c.retellings} vivid</span>`:''}
     <div class="ty">${c.event?`<img src="icons/${c.event.toLowerCase()}.svg" alt="">${c.event}`:'Small talk'} <span>· ${tags}</span></div>
     <div class="ru">${c.event?`<b>${c.event}:</b> ${RULE[c.event]}`:'Free to tell. Good to give away.'}${c.borrowed?' <b>Ethereal:</b> gone if not told today.':''}</div>
-    <div class="qu">“${c.quote.replace(/^“|”$/g,'')}”</div>
+    <div class="qu">“${esc(c.shown||c.quote).replace(/^“|”$/g,'').replace(/~~(.+?)~~/g,'<s>$1</s>')}”</div>${full&&c.drift?`<div class="drift">${c.drift.join(' · ')}</div>`:''}${full&&c.fact?`<div class="fact">${esc(c.fact)}${c.year?` (${esc(c.year)})`:''}<i>${esc(c.src)}</i></div>`:''}
     <div class="ft"><div class="wv"><span class="w" title="Weight">${c.w}</span><span class="v" title="Vivid">${c.v}</span></div><div class="cr">${credit}</div></div>${extra}</div>
   </${tag}>`}
 
@@ -641,33 +671,36 @@ const MOTIF={halsey:'sandhills',thedford:'sandhills',sandhills:'sandhills',disma
 const KEY=[0,0,2,2,5,5,7,7],WATER=new Set(['loup','platte','columbus','bridge','kingsley','niobrara','nebraskacity']);
 function setLight(c,place){const T=place&&TELLER[place];const light=T&&T.place==='courthouse'?'lamp':HSCENE.LIGHT(c);document.body.dataset.light=light;HSOUND.setRegion({key:KEY[c]||0,time:light==='night'?'night':'day',water:!!(T&&WATER.has(T.place))})}
 let SC=null;
-function showMap(){
+let WK=null,FORKS=null;
+const ARCHES=['arch-red-blue','arch-black','arch-carved','arch-red-hook','arch-white','arch-celadon'];
+const FIGURES=['traveler','dancer','faint-figure','bin-walker'];
+const KLABEL={sitting:'Someone to sit with',holdout:'A holdout: harder, and a keepsake',road:'The road',arch:'Rest, or retell a story',courthouse:'File stories, take a keepsake',bridge:'The end of the Survey'};
+function renderMe(){const me=G.me,be=HGEN.becoming(me),said=me.said[me.said.length-1];
+  $('#me').innerHTML=`<span class="nm">${me.name}</span>, ${me.age}${me.age!==me.startAge?` <span title="older than when you set out">(set out at ${me.startAge})</span>`:''}<br>${me.days?`Day ${me.days} of the Survey`:'Called to the Survey'}${be?`<br><span class="be">Someone ${be}</span>`:''}${said?`<span class="said">${said}</span>`:''}`}
+async function showMap(){
   if(SC){SC.destroy();SC=null}
-  $('#sitView').hidden=true;$('#mapView').hidden=false;renderTop();setLight(G.at?K.nodeById(G,G.at).c:0);
-  const can=new Set(K.reachable(G).map(n=>n.id)),vis=new Set(G.visited);
-  $('#mapNote').textContent=G.at?'Pick where to go next. The glowing places are the ones you can reach from here.':'Your Survey starts at Halsey, with Ruth.';
-  $('#mrows').innerHTML=G.map.map((col,c)=>`<div class="mrow${c>=6?' dark':''}">${col.map(n=>{const T=n.teller&&TELLER[n.teller];
-    const face=T?`<img class="face" src="${T.drawing}" alt="">`:`<img class="ic" src="icons/${KICON[n.kind]}.svg" alt="">`;
-    const nm=T?first(T.name):n.kind==='road'?K.ROAD[n.road].title:n.kind==='courthouse'?'Register of Deeds':n.kind==='arch'?'Rest or retell':'';
-    const cls=['node',n.kind,n.kind==='holdout'?'hold':'',n.kind==='bridge'?'boss':'',vis.has(n.id)?'done':'',G.at===n.id?'here':'',can.has(n.id)?'can':''].join(' ');
-    return`<button type="button" class="${cls}" data-id="${n.id}" ${can.has(n.id)?'':'disabled'} aria-label="${KIND[n.kind]}${T?', '+T.name+', '+T.placeName:''}${nm&&!T?', '+nm:''}"><span class="dot">${face}</span><span class="kind">${KIND[n.kind]}</span><span class="nm">${nm}${T?`<br><span style="color:var(--muted)">${PLACE[T.place]}</span>`:''}</span></button>`}).join('')}</div>`).join('');
-  requestAnimationFrame(drawLines)}
-function drawLines(){
-  const map=$('#map'),svg=$('#mapLines'),R=map.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${R.width} ${R.height}`);
-  const pos=id=>{const d=map.querySelector(`[data-id="${id}"] .dot`);if(!d)return null;const r=d.getBoundingClientRect();return[r.left-R.left+r.width/2,r.top-R.top+r.height/2,r.height/2]};
-  let h='';const vis=new Set(G.visited),Wd=R.width,Hd=R.height;
-  const river=(x0,x1,amp,ph,w,label)=>{let d='';for(let i=0;i<=40;i++){const t=i/40,xx=(x0+(x1-x0)*t)*Wd+Math.sin(t*9+ph)*amp,yy=t*(Hd-46);d+=(i?' L':'M')+xx.toFixed(1)+' '+yy.toFixed(1)}
-    return`<path d="${d}" fill="none" stroke="rgba(31,27,46,.35)" stroke-width="${w+4}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#5f93c6" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="${Math.max(1,w/3)}" stroke-linecap="round" transform="translate(-1 -1)"/><text x="${x0*Wd+6}" y="${Hd*.3}" fill="rgba(31,60,100,.75)" font-size="13" font-family="Halsey Hand, cursive">${label}</text>`};
-  h+=river(.06,.42,14,1,5,'the Loup')+river(.95,.6,18,2.4,7,'').replace('</text>','</text>')+`<text x="${Wd*.95-86}" y="${Hd*.3}" fill="rgba(31,60,100,.75)" font-size="13" font-family="Halsey Hand, cursive">the Platte</text>`;
-  h+=`<path d="M0 ${Hd-14} C ${Wd*.3} ${Hd-26}, ${Wd*.6} ${Hd-4}, ${Wd} ${Hd-16}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="19" stroke-linecap="round"/><path d="M0 ${Hd-14} C ${Wd*.3} ${Hd-26}, ${Wd*.6} ${Hd-4}, ${Wd} ${Hd-16}" fill="none" stroke="#6ea0d2" stroke-width="14" stroke-linecap="round"/><text x="${Wd-140}" y="${Hd-30}" fill="#cfe2f1" font-size="16" font-family="Halsey Hand, cursive">the Missouri</text>`;
-  G.map.flat().forEach(n=>n.next.forEach(m=>{const a=pos(n.id),b=pos(m);if(!a||!b)return;const walked=vis.has(n.id)&&vis.has(m)&&G.visited.indexOf(m)===G.visited.indexOf(n.id)+1;
-    const mx=(a[0]+b[0])/2+((a[0]*7+b[1])%23-11),my=(a[1]+b[1])/2;const dd=`M${a[0]} ${a[1]+a[2]+4} Q${mx} ${my} ${b[0]} ${b[1]-b[2]-4}`;
-    h+=walked?`<path d="${dd}" fill="none" stroke="#1f1b2e" stroke-width="9" stroke-linecap="round"/><path d="${dd}" fill="none" stroke="#e2486f" stroke-width="5" stroke-linecap="round"/>`
-      :`<path d="${dd}" fill="none" stroke="rgba(31,27,46,.55)" stroke-width="3.5" stroke-dasharray="0.1 9" stroke-linecap="round"/>`}));
-  svg.innerHTML=h}
-addEventListener('resize',()=>{if(!$('#mapView').hidden)drawLines()});
-$('#mrows').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const go=()=>{HSOUND.play('step');visit(K.goTo(G,b.dataset.id))};
-  if(PHONE.matches)return peek(K.nodeById(G,b.dataset.id),!b.disabled,go);if(!b.disabled)go()};
+  $('#sitView').hidden=true;$('#mapView').hidden=false;renderTop();
+  const opts=FORKS=HGEN.forks(G),i=G.walk.i,c=opts[0].c;setLight(c);renderMe();
+  $('#stopNo').textContent=i>=G.walk.N-1?'The Missouri':`${opts[0].region} · stop ${i+1} of ${G.walk.N}`;
+  $('#forks').innerHTML=opts.map((n,j)=>`<button type="button" class="fork k-${n.kind}" data-j="${j}"><span class="n">${j+1}</span><span class="seen">${n.seen}</span><span class="k">${KLABEL[n.kind]}</span></button>`).join('');
+  $('#pins').innerHTML=opts.map((n,j)=>`<span class="pin">${j+1}</span>`).join('');
+  if(WK){WK.destroy();WK=null}
+  $('#skipWalk').hidden=false;
+  const r=HE.rng?null:null,beasts=['beast-crane','beast-coyote','beast-owl','beast-jackrabbit','beast-turtle','beast-bison'],creat=[];
+  for(let k=0;k<2;k++)creat.push(`objects/${beasts[(G.seed+i*7+k*3)%beasts.length]}.png`);
+  if(opts[0].biome==='river')creat.push('sketches/bird-gull.png','sketches/bird-plover.png');
+  try{
+    if(!window.THREE)throw new Error('no 3D');
+    const old=$('#walk3d'),cv=old.cloneNode();old.replaceWith(cv);   /* a fresh canvas for each leg: a WebGL canvas can't be handed to a second renderer */
+    WK=await HWALK.mount(cv,{seed:G.seed*31+i*977,biome:opts[0].biome,light:HSCENE.LIGHT(c),arch:ARCHES[i%ARCHES.length],creatures:creat,
+      forks:opts.map((n,j)=>({kind:n.kind,seen:n.seen,arch:ARCHES[(i+j+2)%ARCHES.length],figure:FIGURES[(i+j)%FIGURES.length]})),pins:[...$('#pins').children],
+      onArrive:()=>{$('#skipWalk').hidden=true}},j=>{const n=opts[j];if(WK){WK.destroy();WK=null}visit(HGEN.go(G,n))});
+  }catch(e){console.warn('walk',e);$('#walkbox').classList.add('flat');$('#skipWalk').hidden=true}
+}
+$('#forks').onclick=e=>{const b=e.target.closest('[data-j]');if(!b||!FORKS)return;const j=+b.dataset.j;HSOUND.play('step');
+  $('#forks').querySelectorAll('.fork').forEach(x=>x.disabled=true);
+  if(WK)WK.pick(j);else visit(HGEN.go(G,FORKS[j]))};
+$('#skipWalk').onclick=()=>{if(WK)WK.skip()};
 function peek(n,can,go){const T=n.teller&&TELLER[n.teller];
   const face=T?`<img src="${T.drawing}" alt="">`:`<img class="ic" src="icons/${KICON[n.kind]}.svg" alt="">`;
   const name=T?T.name:n.kind==='road'?K.ROAD[n.road].title:n.kind==='courthouse'?'The Register of Deeds':n.kind==='arch'?'An arch on the road':KIND[n.kind];
@@ -690,7 +723,7 @@ async function enterSitting(node){
   setLight(node.c,T.id);HSOUND.motif(MOTIF[T.place]||'sandhills');pollenFor();if(SC)SC.destroy();SC=await HSCENE.mount($('#band'),T,node);
   P=await HE.makePortrait({drawing:T.drawing,photo:T.photo});
   RUN.sittings.push({place:T.place,teller:T,tellings:[],result:null});setTimeout(()=>{if(G.S===S&&!S.log.some(l=>l.t==='tell'))recSay(RC.opening({teller:T,placeKey:T.place,threshold:S.threshold}))},900);
-  note(node.kind==='holdout'?`Frank never signed the agreement. His stories can’t be filed, but beat his doubt and he’ll give you a keepsake.`:node.kind==='bridge'?`The last sitting. Imani decides how you leave the Survey.`:`Read what they’ll do today, then pick stories from your hand and tell them.`);render()}
+  note(node.kind==='holdout'?`${first(T.name)} never signed the agreement. Their stories can’t be filed, but beat their doubt and they’ll give you a keepsake.`:node.kind==='bridge'?`The last sitting. ${first(T.name)} decides how you leave the Survey.`:S.heard?`<b>${first(T.name)} has heard of you</b>: someone ${HGEN.BECOMING[G.me.becoming]}. Their reservation is already answered.`:`${first(T.name)} ${T.job||''}. Read what they’ll do today, then pick stories from your hand and tell them.`);render()}
 function note(h,{spoken=false}={}){$('#note').innerHTML=h;if(PHONE.matches&&h&&!(spoken&&REC.on))toast(h)}
 /* ---------- the Recorder: the Survey's machine reads what you tell into the record ----------
    Every telling becomes an entry, every sitting a closing line, and the run a record read back at the end.
@@ -827,7 +860,7 @@ $('#menuBtn').onclick=()=>{const draw=()=>open(`<h2>Halsey Sittings</h2><div cla
     b.querySelector('#mNew').onclick=()=>$('#newBtn').click();b.querySelector('#x').onclick=close});draw()};
 function render(){
   const S=G.S,T=S.T;renderTop();
-  $('#tname').textContent=T.name;$('#tline').textContent=`“${T.line}”`;$('#tfirst').textContent=first(T.name);
+  $('#tname').textContent=T.name;$('#tline').textContent=`“${T.line}”`+(T.job&&!PHONE.matches?` (${T.job})`:'');$('#tfirst').textContent=first(T.name);
   const ph=PHONE.matches;placeIntent();
   $('#tchips').innerHTML=`<span class="chip want">Wants <b>${T.want}</b></span><span class="chip res${S.reservation?'':' done'}" title="Halves your Vivid until answered">Reservation: <b>${ph?(S.reservation?'½ Vivid':'answered'):T.reservation.text}</b></span>${T.family&&!ph?`<span class="chip kin" title="${FAMILY}">${FAMILY_SHORT}</span>`:''}`;
   const I=S.intent,ic={ask:'place',doubt:'holdout',own:'story',quiet:'trust'}[I.kind],bp=G.keeps.includes('bearpaw');
@@ -875,7 +908,7 @@ $('#tellBtn').onclick=()=>{
   note(`You told ${cards.map(c=>`“${c.title}”`).join(', ')}.${e.answer?` <b>${first(S.T.name)}’s reservation is answered.</b>`:''}${last&&last.t==='warm'?` <b>They open up: +1 trust a day.</b>`:''}`,{spoken:true});
   if(G.over)return endRun();render();countUp(before,S.cred);if(last&&last.t==='warm')setTimeout(()=>HSOUND.play('warm'),500)};
 $('#endBtn').onclick=()=>{
-  const S=G.S,out=K.endTurn(G);sel=[];
+  const S=G.S,out=K.endTurn(G);sel=[];if(out.result){DRIFT=out.drift||[];SAIDNOW=HGEN.afterSitting(G)}
   HSOUND.play('day');if(out.doubt){HSOUND.play('doubt');buzz([20,40,30]);floatAt($('#bar'),`−${out.doubt} doubt`,true)}
   if(out.standing)setTimeout(()=>floatAt($('#stand'),'−1 standing',true),250);
   if(G.over)return endRun();
@@ -886,7 +919,12 @@ $('#endBtn').onclick=()=>{
 const dlg=$('#dlg'),body=$('#dlgBody');
 function open(html,wire,kind=''){dlg.className=kind;body.innerHTML=html;if(!dlg.open)dlg.showModal();wire&&wire(body);body.querySelectorAll('.pg').forEach(paginate)}
 function close(){if(dlg.open)dlg.close()}
-function back(){close();if(G.over)return endRun();showMap()}
+let DRIFT=[],SAIDNOW=null;
+function back(){close();if(G.over)return endRun();if(DRIFT.length)return driftDialog();showMap()}
+/* stories you carried and didn't tell have changed on the road */
+function driftDialog(){const d=DRIFT;DRIFT=[];PAGE.drift=0;
+  open(`<h2>On the road, your stories shift</h2><p class="sub">The ones you carry and don’t tell change. ${d.length===1?'One did':`${d.length} did`} since you last told ${d.length===1?'it':'them'}. Tell a story to settle it: then that’s how it’s told.</p>
+    <div class="pg" data-pg="drift">${d.map(x=>cardHTML(x.card,{tag:'div',extra:`<span class="filev">${x.note}</span>`})).join('')}</div><div class="row"><button class="btn" id="ok">Walk on</button></div>`,b=>b.querySelector('#ok').onclick=()=>{close();showMap()})}
 function keepChoice(b,opts,onPick){const row=b.querySelector('#kpick');opts.forEach(k=>{const o=document.createElement('button');o.type='button';o.className='kopt';o.dataset.k=k;o.setAttribute('aria-pressed','false');o.insertAdjacentHTML('beforeend',`<img class="barn" src="img/quilts/${k}.jpg" alt="${KEEPS[k].name}, painted on a barn">`);o.appendChild(quiltEl(k));o.insertAdjacentHTML('beforeend',`<span><b>${KEEPS[k].name}</b>${KEEPS[k].text}</span>`);o.onclick=()=>{row.querySelectorAll('.kopt').forEach(x=>x.setAttribute('aria-pressed',x===o));onPick(k)};row.appendChild(o)})}
 function tradeDialog(){
   const S=G.S,T=S.T,off=K.offers(G),hold=S.node.kind==='holdout',kopts=hold?K.keepOffer(G,2):[];let take=null,give=null,keep=null,noTake=false,noGive=false;
@@ -933,12 +971,16 @@ function roadDialog(n){
     open(`<h2>${ev.title}</h2><p class="sub">${out.text.length?out.text.join(' · ')+'.':'Nothing changes.'}</p><div class="row"><button class="btn" id="ok">Walk on</button></div>`,bb=>bb.querySelector('#ok').onclick=back)}))}
 function endings(){
   const S=G.S,won=S.result==='won';
-  open(`<h2>The bridge over the Missouri</h2><p class="sub">${won?`Imani believes you: ${S.cred} of ${S.threshold}.`:`Imani isn’t sure about you (${S.cred} of ${S.threshold}), and you lose 3 standing. You still choose how you leave.`} Everyone ends the Survey here, one of three ways.</p><div class="road-choices">${Object.entries(K.ENDINGS).map(([k,e],i)=>`<button class="btn${i?' quiet':''}" data-e="${k}">${e.title}</button>`).join('')}</div>`,
+  open(`<h2>The bridge over the Missouri</h2><p class="sub">${won?`${first(S.T.name)} believes you: ${S.cred} of ${S.threshold}.`:`${first(S.T.name)} isn’t sure about you (${S.cred} of ${S.threshold}), and you lose 3 standing. You still choose how you leave.`} Everyone ends the Survey here, one of three ways.</p><div class="road-choices">${Object.entries(K.ENDINGS).map(([k,e],i)=>`<button class="btn${i?' quiet':''}" data-e="${k}">${e.title}</button>`).join('')}</div>`,
     b=>b.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{G.ending=x.dataset.e;G.over=true;endRun()}))}
 function endRun(){
+  if(!G.saved){G.saved=true;if(!G.struck)savePast(G)}
   const fs=K.finalScore(G),e=G.ending&&K.ENDINGS[G.ending],toks=runRecord();renderTop();
   PAGE.end=0;open(`<h2>${G.struck?'Your testimony is struck':e?e.title:'The record'}</h2><div class="pg col" data-pg="end"><p class="rank" style="margin:0">${K.rank(G)}</p>${e?`<p class="sub" style="font:400 21px/1.2 var(--hand)">${e.text}</p>`:''}
     <div class="rechd"><b>The record, as filed</b><button class="btn quiet" id="hear">${REC.on?'Read it again':'Read it to me'}</button></div>
+    <div class="rechd"><b>${G.me.name}, ${G.me.age}${G.me.becoming?`: someone ${HGEN.BECOMING[G.me.becoming]}`:''}</b></div>
+    ${G.me.said.length?`<p class="sub" style="margin:0">What they said about you on the road:</p><ul class="saidlist">${G.me.said.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    <p class="sub">${G.over&&!G.struck?`Somebody walking the Survey later may meet ${first(G.me.name)} on the road.`:''}</p>
     ${recLines(toks)}
     <div class="hist">${G.history.map(h=>`<div>${TELLER[h.teller].name}${h.kind==='holdout'?' (holdout)':''}: ${h.cred} of ${h.threshold} · ${h.result==='won'?'won':'not believed'}</div>`).join('')}</div>
     <p class="sub">Credibility and filing ${G.score} + standing ${Math.max(0,G.standing)} × 20 = <b>${fs}</b>.<br>Ranks: ${K.RANKS.map(([n,r])=>`${r} ${n}+`).join(' · ')}.</p>
@@ -953,7 +995,7 @@ function keepsDialog(){open(`<h2>Your keepsakes</h2><div class="kpick pg col" id
 $('#deckBtn').onclick=()=>(PAGE.deck=0,open(`<h2>Your deck</h2><p class="sub">${G.deck.length} stories.</p><div class="pg" data-pg="deck">${G.deck.map(c=>cardHTML(c,{tag:'div'})).join('')}</div><div class="row"><button class="btn" id="x">Close</button></div>`,b=>b.querySelector('#x').onclick=close));
 $('#newBtn').onclick=()=>{close();newRun()};
 $('#creditsBtn').onclick=async()=>{let list=[];try{list=await (await fetch('public/credits.json')).json()}catch(e){}
-  PAGE.credits=0;open(`<h2>Image credits</h2><div class="credits pg col" data-pg="credits"><p class="sub">Outside photographs and prints in the game, each checked against its source’s own license record. Under the map: USDA aerial photography indexes (NARA): Nebraska National Forest 1960, Frontier County 1952, Otoe County 1949. Everything else is your drawings, sculptures, paintings and auroras, Gemini renders, or drawn by code. The Recorder’s voice was rendered with Kokoro, an open voice model (Apache 2.0). Metta and Velzoe Brown’s stories are their own words, from the Brown family’s papers, shared by their family. Their portraits are drawn from family photographs: Metta about 1926, with Ruth, and Velzoe in Los Angeles in 1930.</p>
+  PAGE.credits=0;open(`<h2>Image credits</h2><div class="credits pg col" data-pg="credits"><p class="sub">Outside photographs and prints in the game, each checked against its source’s own license record. Under the map: USDA aerial photography indexes (NARA): Nebraska National Forest 1960, Frontier County 1952, Otoe County 1949. Everything else is your drawings, sculptures, paintings and auroras, Gemini renders, or drawn by code. The Recorder’s voice was rendered with Kokoro, an open voice model (Apache 2.0). Stories marked From the record are real Nebraska history, each with its source on the card (History Nebraska, the National Park Service, the National Weather Service, the University of Nebraska and others). Metta and Velzoe Brown’s stories are their own words, from the Brown family’s papers, shared by their family. Their portraits are drawn from family photographs: Metta about 1926, with Ruth, and Velzoe in Los Angeles in 1930.</p>
     ${list.map(c=>`<div><img src="public/${c.id}.jpg" alt=""><span><b>${c.title.replace(/</g,'&lt;')}</b>${c.date?`, ${c.date}`:''}<br>${(c.by||'Unknown').replace(/</g,'&lt;')} · ${c.rights} · ${c.source}${c.link?` · <a href="${c.link}" target="_blank" rel="noopener">source</a>`:''}</span></div>`).join('')}</div>
     <div class="row"><button class="btn" id="x">Close</button></div>`,b=>b.querySelector('#x').onclick=close)};
 const recBtn=$('#recBtn');function paintRec(){recBtn.textContent=REC.on?'Turn the Recorder off':'Turn the Recorder on'}
@@ -962,7 +1004,7 @@ const sb=$('#soundBtn');const paintSound=()=>{sb.setAttribute('aria-pressed',HSO
 sb.onclick=async()=>{await HSOUND.toggle();paintSound();if(HSOUND.on)REC.load(HSOUND.ctx);if(G)setLight(G.S&&!$('#sitView').hidden?G.S.node.c:(G.at?K.nodeById(G,G.at).c:0),G.S&&!$('#sitView').hidden?G.S.T.id:null)};
 if(HSOUND.wanted())addEventListener('pointerdown',async function once(){removeEventListener('pointerdown',once);if(!HSOUND.on){await HSOUND.toggle(true);paintSound()}},{once:true});
 $('#howBtn').onclick=()=>(PAGE.how=0,open(`<h2>How the Survey works</h2><div class="sub pg col" data-pg="how" style="max-width:64ch">
-  <p><b>The map.</b> Walk from Halsey to the bridge over the Missouri. Each step is a sitting, a holdout, the road, an arch or a courthouse.</p>
+  <p><b>The walk.</b> You walk east from Halsey to the bridge over the Missouri, twelve stops. At each fork you choose by what you can see from the road: someone to sit with, a holdout, something on the road, an arch, a courthouse. Nobody is known ahead of time; every Survey meets different people.</p><p><b>Drift.</b> Stories you carry and don’t tell change between sittings: they grow, fade, move to another place or era, go strange, or forget who told them. The old words stay struck through on the card. Telling a story settles it.</p><p><b>You.</b> What you tell, you become. Tell enough of one kind and people have heard of you: a teller wary of that kind starts with their reservation answered. What people say about you goes into the record, and when your Survey ends you may turn up on someone else’s road.</p><p><b>From the record.</b> Some stories are real: things that happened in Nebraska, from twelve million years ago to now. Hold one to read what happened and where it’s from.</p>
   <p><b>Trust is what you spend.</b> Each story costs trust (the pink circle). You get ${K.TRUST} a day, and one more once they’re warm (halfway to their threshold).</p>
   <p><b>Credibility is what you win.</b> Tell one to three stories at once: Weight × Vivid. Stories that share a theme, place, era or person raise Vivid. So does a story about what they want.</p>
   <p><b>Reach their threshold within ${DAYS} days</b> and they trade: take one of theirs, give one of yours. Fall short and you lose 3 standing.</p>
@@ -974,7 +1016,6 @@ $('#howBtn').onclick=()=>(PAGE.how=0,open(`<h2>How the Survey works</h2><div cla
 let lastT=performance.now();
 function frame(now){const dt=Math.min(100,now-lastT);lastT=now;
   if(P&&G&&G.S&&!$('#sitView').hidden){const t=Math.min(9,G.S.cred/G.S.threshold*9);P.draw($('#portrait').getContext('2d'),t);drawPollen(dt,now)}
-  if(G&&!$('#mapView').hidden)drawMapFx(dt,now);
   requestAnimationFrame(frame)}
 /* Neon's A1 contours and A5 cloud shadows on the map, seeded by the run, so every run's land differs */
 let MFX=null;
@@ -992,8 +1033,14 @@ function drawPollen(dt,now){const cv=$('#pollen'),W=Math.round(cv.clientWidth),H
 /* Neon's A2 pivot: the draw-pile icon, different every run */
 function pileIcon(){const c=$('#pileIcon').getContext('2d');c.clearRect(0,0,52,52);drawPivot(c,52,{seed:G.seed,rings:3})}
 requestAnimationFrame(frame);
-function newRun(){REC.stop();G=K.newRun(Date.now()%100000);G.S=null;RUN={sittings:[],told:0,given:0,entries:0};pileIcon();showMap()}
+/* past collectors: when a Survey ends, the collector may turn up on the road in a later one */
+const PAST_KEY='halsey-past-collectors';
+function loadPast(){try{return JSON.parse(localStorage.getItem(PAST_KEY)||'[]')}catch(e){return[]}}
+function savePast(G){try{const p=loadPast();p.push(HGEN.memorial(G));localStorage.setItem(PAST_KEY,JSON.stringify(p.slice(-8)))}catch(e){}}
+function newRun(){REC.stop();if(WK){WK.destroy();WK=null}G=HGEN.newRun(Date.now()%100000,loadPast());G.S=null;DRIFT=[];RUN={sittings:[],told:0,given:0,entries:0};pileIcon();introDialog()}
+function introDialog(){const me=G.me;open(`<h2>The Survey calls ${me.name}</h2><p class="sub" style="font:400 22px/1.2 var(--hand)">${me.name} is ${me.age}, from Halsey. The summons came, the way it comes for everyone. Walk east to the Missouri. Sit with whoever you meet. Trade what they’ll tell you.</p>
+  <p class="sub">Nobody on the road is known ahead of time; they’re different every Survey. The stories you carry and don’t tell will drift. What you tell, you become.</p><div class="row"><button class="btn" id="ok">Set out</button></div>`,b=>b.querySelector('#ok').onclick=()=>{close();showMap()})}
 newRun();
-window.__sit={get G(){return G},get sel(){return sel.length},clear:()=>{sel=[];render()},pick:i=>{const c=G.S.hand[i];if(c&&!sel.includes(c)&&sel.length<3&&K.costOf(G,c)<=G.S.trust-cost()){sel.push(c);render()}},tell:()=>$('#tellBtn').click(),end:()=>$('#endBtn').click(),visit:id=>{const b=document.querySelector(`[data-id="${id}"]`);if(b&&!b.disabled)b.click()}};
+window.__sit={get G(){return G},jump:i=>{close();G.walk.i=i;G.walk.forks=null;showMap()},get sel(){return sel.length},clear:()=>{sel=[];render()},pick:i=>{const c=G.S.hand[i];if(c&&!sel.includes(c)&&sel.length<3&&K.costOf(G,c)<=G.S.trust-cost()){sel.push(c);render()}},tell:()=>$('#tellBtn').click(),end:()=>$('#endBtn').click(),visit:id=>{const b=document.querySelector(`[data-id="${id}"]`);if(b&&!b.disabled)b.click()}};
 })();
 </script>
