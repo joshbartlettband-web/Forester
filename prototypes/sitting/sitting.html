@@ -966,6 +966,7 @@ function courtDialog(){HSOUND.motif('courthouse');
   draw()}
 function roadDialog(n){
   const ev=K.ROAD[n.road];
+  if(ev.quiet)return open(`<h2>${ev.title}</h2><div class="pg col" data-pg="road"><p class="sub" style="font:400 20px/1.2 var(--hand)">“${ev.quote}”</p><p class="sub">${ev.text}</p></div><div class="row"><button class="btn" id="ok">${ev.choices[0].text}</button></div>`,b=>b.querySelector('#ok').onclick=back);
   open(`<h2>${ev.title}</h2><p class="sub" style="font:400 21px/1.2 var(--hand)">${ev.text}</p><div class="road-choices">${ev.choices.map((c,i)=>`<button class="btn${i?' quiet':''}" data-i="${i}">${c.text}</button>`).join('')}</div>`,b=>b.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{
     const out=K.roadChoose(G,ev,ev.choices[+x.dataset.i]);
     open(`<h2>${ev.title}</h2><p class="sub">${out.text.length?out.text.join(' · ')+'.':'Nothing changes.'}</p><div class="row"><button class="btn" id="ok">Walk on</button></div>`,bb=>bb.querySelector('#ok').onclick=back)}))}
@@ -1041,6 +1042,6 @@ function newRun(){REC.stop();if(WK){WK.destroy();WK=null}G=HGEN.newRun(Date.now(
 function introDialog(){const me=G.me;open(`<h2>The Survey calls ${me.name}</h2><p class="sub" style="font:400 22px/1.2 var(--hand)">${me.name} is ${me.age}, from Halsey. The summons came, the way it comes for everyone. Walk east to the Missouri. Sit with whoever you meet. Trade what they’ll tell you.</p>
   <p class="sub">Nobody on the road is known ahead of time; they’re different every Survey. The stories you carry and don’t tell will drift. What you tell, you become.</p><div class="row"><button class="btn" id="ok">Set out</button></div>`,b=>b.querySelector('#ok').onclick=()=>{close();showMap()})}
 newRun();
-window.__sit={get G(){return G},jump:i=>{close();G.walk.i=i;G.walk.forks=null;showMap()},get sel(){return sel.length},clear:()=>{sel=[];render()},pick:i=>{const c=G.S.hand[i];if(c&&!sel.includes(c)&&sel.length<3&&K.costOf(G,c)<=G.S.trust-cost()){sel.push(c);render()}},tell:()=>$('#tellBtn').click(),end:()=>$('#endBtn').click(),visit:id=>{const b=document.querySelector(`[data-id="${id}"]`);if(b&&!b.disabled)b.click()}};
+window.__sit={get G(){return G},road:i=>roadDialog({road:i}),lens:id=>{const c=K.inst(id);open(cardHTML(c,{tag:'div',full:true}),null)},jump:i=>{close();G.walk.i=i;G.walk.forks=null;showMap()},get sel(){return sel.length},clear:()=>{sel=[];render()},pick:i=>{const c=G.S.hand[i];if(c&&!sel.includes(c)&&sel.length<3&&K.costOf(G,c)<=G.S.trust-cost()){sel.push(c);render()}},tell:()=>$('#tellBtn').click(),end:()=>$('#endBtn').click(),visit:id=>{const b=document.querySelector(`[data-id="${id}"]`);if(b&&!b.disabled)b.click()}};
 })();
 </script>

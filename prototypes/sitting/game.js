@@ -148,6 +148,11 @@ const CARDS = [
   C('metta-pancake', 'Pan-Cake, with a wet sponge', '“Cut off my legs and call me Shorty!”', 'Kin', 'omaha', '1950', 'Find', 1, 6, 2, D('sk-pancake'), { people: ['metta'] }),
   C('metta-ruth', 'A month late, on Mother’s Day', 'I wanted to pick violets, and to put my feet on home soil.', 'Kin', 'ponca', '1919', 'Spare', 1, 6, 2, D('sk-buggy'), { people: ['metta', 'roy'] }),
   C('metta-chain', 'The chain in the cornfield', 'He plowed up a huge chain, not far from the big cottonwood the river boats tied up to.', 'Strange', 'ponca', '1888', 'Chain', 1, 6, 2, D('sk-chain'), { people: ['metta'] }),
+  /* two more of Metta's own passages, each with the context it needs (shown when the card is held) */
+  C('metta-shipley', 'The letter at the old-timers’ meeting', 'Mark Shipley of Lyons, Nebraska, a son of Lafayette, grandson of William, sent a letter relating how plentiful were deer, bobcats, and Indians, hereabouts, in his boyhood days.', 'Kin', 'ponca', '1888', 'Chain', 1, 6, 2, D('sk-school'), { people: ['metta'],
+    fact: 'Metta quotes a letter read at the 1939 old-timers’ meeting. The people Shipley remembered were the Omaha. In their 1854 treaty they ceded almost all of east-central and northeast Nebraska and kept a reservation to the north, where the Omaha Nation lives today. Settler memories often counted Native people among the wildlife; this letter does.', src: 'Metta Brown, “Ponca School,” 1961; Treaty with the Omaha, 1854' }),
+  C('metta-acres', 'The view from Dr. Cannon’s office', 'You can even see the yellow clay banks and rocked road, going north to Rockport. Then, I pin-point a spot on half a mile west, which is INDIAN ACRES.', 'Light', 'ponca', '1950', 'Find', 1, 5, 2, R('ponca'), { people: ['metta'],
+    fact: 'We don’t know how the place Metta calls Indian Acres got its name.', src: 'Metta Brown, “Modern Make-up”' }),
   C('metta-coyote', 'The coyote on the front lawn', 'The cars line up for blocks, to study this situation.', 'Animals', 'ponca', '1950', 'Risk', 1, 6, 2, O('beast-coyote'), { people: ['metta'] }),
   C('metta-brush', 'Into the brush', '“Born in Rockport, married in Florence, and then moved into the brush!”', 'Leaving', 'ponca', '1888', 'Chain', 1, 6, 2, D('sk-school'), { people: ['metta'] }),
   C('sahara', 'Signed, “Sahara”', 'You can scrape sand from the bathtub with a spoon.', 'Water', 'ponca', '1950', 'Spare', 0, 4, 1, R('ponca'), { people: ['metta'] }),
@@ -361,6 +366,10 @@ const KEEPS = {
 
 /* ---------------- road events (a map node between sittings) ---------------- */
 const ROAD = [
+  { title: 'Where the steamboats took on wood', near: ['toward the river'], quiet: true,
+    quote: 'During slavery days, it is said, the steamboats were moored along the river bank, by the north entrance to what is now Hummel Park, to get supplies of wood for the boilers. Negro slaves were sent back into the hills, under a white boss, and they carried the timber on their backs. They made bundles of the wood, tied with leather straps, and it was amazing the amount of wood they could tote. After disposing of their load, they came back on a dog-trot, with the white boss bringing up the rear, armed with a blacksnake whip. This is the story related to Roy, by his father, years later.',
+    text: 'Metta Brown wrote this down in 1961, retelling a story Roy heard from his father. Slavery was legal in Nebraska Territory: the 1860 census counted a handful of enslaved people, 10 or 15 depending on the source, and the territorial legislature abolished it in January 1861 over Governor Samuel Black’s veto. Enslaved people also worked the Missouri River boats and landings. “Negro” is the word Metta used in 1961.',
+    choices: [{ text: 'Walk on' }] },
   { title: 'Sandbags on every fence', text: 'For a mile, every fence is hung with drying sandbags, half flour sacks, half gunny. A woman sweeping her porch says the Brown boys started it.',
     choices: [{ text: 'Help her hang the rest', card: 'sahara' }, { text: 'Keep walking', standing: 1 }] },
   { title: 'A bicycle with a cart', text: 'A woman pedaling west with a cart of jars. “You’re on Survey? Take one. They’re spare.”',

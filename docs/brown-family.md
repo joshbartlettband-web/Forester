@@ -27,7 +27,8 @@ Two tellers, thirteen story cards and one road event come from the family papers
 The passages left out are quoted in full, for the family to decide on, in the shared doc "Brown Family Passages Left Out of the Game".
 
 - **The slavery passage in "Ponca School"**, about enslaved people carrying wood to the steamboats. It's secondhand family lore about real suffering, and a card game isn't the place for it without more care.
-- **References to Native people**: "deer, bobcats, and Indians," "Indian Acres," and the 1928 "Indian Band" stage show of mostly non-Native women. Native characters and material stay out until there's consultation.
+- **References to Native people** (owner's decisions, Dec 1): the Shipley letter ("deer, bobcats, and Indians") is now a card, *The letter at the old-timers' meeting*, with context: the people he remembered were the Omaha, whose 1854 treaty ceded this country. "Indian Acres" is a card, *The view from Dr. Cannon's office*, noting we don't know how the name arose. The 1928 "Indian Band" anecdote stays out for now; there may be a place for it with proper context later.
+- **The steamboat passage** (Dec 1) is a road event near the Missouri, not a card: Metta's words in full, then the context (slavery was legal in Nebraska Territory until January 1861; enslaved people worked the river landings), and nothing to win. Her word "Negro" is kept as written, with a note.
 - **Living people named in the draft bio**: friends, students, photographers and the book's own editors. Only Metta and Velzoe, and family members inside their own stories, appear.
 - **The bio's own prose and photographs.** Only the Browns' own words are used.
 

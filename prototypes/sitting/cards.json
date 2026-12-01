@@ -2163,6 +2163,46 @@
    }
   },
   {
+   "id": "metta-shipley",
+   "title": "The letter at the old-timers’ meeting",
+   "quote": "Mark Shipley of Lyons, Nebraska, a son of Lafayette, grandson of William, sent a letter relating how plentiful were deer, bobcats, and Indians, hereabouts, in his boyhood days.",
+   "theme": "Kin",
+   "place": "ponca",
+   "era": "1888",
+   "event": "Chain",
+   "cost": 1,
+   "w": 4,
+   "v": 2,
+   "rarity": "uncommon",
+   "people": [
+    "metta"
+   ],
+   "art": {
+    "kind": "drawing",
+    "src": "sketches/sk-school.png"
+   }
+  },
+  {
+   "id": "metta-acres",
+   "title": "The view from Dr. Cannon’s office",
+   "quote": "You can even see the yellow clay banks and rocked road, going north to Rockport. Then, I pin-point a spot on half a mile west, which is INDIAN ACRES.",
+   "theme": "Light",
+   "place": "ponca",
+   "era": "1950",
+   "event": "Find",
+   "cost": 1,
+   "w": 3,
+   "v": 2,
+   "rarity": "uncommon",
+   "people": [
+    "metta"
+   ],
+   "art": {
+    "kind": "render",
+    "src": "img/ponca.jpg"
+   }
+  },
+  {
    "id": "metta-coyote",
    "title": "The coyote on the front lawn",
    "quote": "The cars line up for blocks, to study this situation.",

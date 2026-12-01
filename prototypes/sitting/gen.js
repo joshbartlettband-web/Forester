@@ -260,7 +260,7 @@ function forks(G) {
       const T = teller(G, { place, kind, stop: i, region, past });
       node.teller = T.id; node.seen = past ? 'Someone who looks like they’ve walked a long way' : node.seen;
     }
-    if (kind === 'road') node.road = Math.floor(r() * K.ROAD.length);
+    if (kind === 'road') { const ok = K.ROAD.map((e, k) => k).filter(k => !K.ROAD[k].near || K.ROAD[k].near.includes(region.name)); node.road = pick(ok, r); }
     W.nodes[node.id] = node; return node;
   });
   W.forks = { i, list };
