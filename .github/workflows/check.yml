@@ -1,0 +1,31 @@
+name: Story check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Every story has a source and a valid shape; the Survey walks cleanly
+        run: node tools/check/stories.js
+
+      - name: Install Playwright (library only; uses the runner's Chrome)
+        run: npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" playwright-core@1.49.1
+
+      - name: The game pages load in a browser without errors
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tools/check/game-loads.js
