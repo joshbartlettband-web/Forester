@@ -234,12 +234,13 @@ function newRun(seed, past = []) {
 const SEEN = {
   sitting: ['A lit window', 'Smoke from a chimney', 'Someone on a porch', 'A truck stopped for nothing', 'A figure by the fence', 'Someone working in a field'],
   holdout: ['A gate shut and chained'], road: ['Something on the road ahead'], arch: ['An arch in the grass'], courthouse: ['A courthouse dome'], bridge: ['The bridge'] };
-function forks(G) {
+function forks(G, force) {      // force: a list of kinds (dev mode), replacing whatever the road had
   const W = G.walk, r = G.r, i = W.i;
-  if (W.forks && W.forks.i === i) return W.forks.list;
+  if (!force && W.forks && W.forks.i === i) return W.forks.list;
   const region = regionAt(i);
   let kinds;
-  if (i >= W.N - 1) kinds = ['bridge'];
+  if (force) kinds = force;
+  else if (i >= W.N - 1) kinds = ['bridge'];
   else if (i === 0) kinds = ['sitting', 'sitting'];
   else {
     const n = r() < .5 ? 3 : 2; kinds = ['sitting'];

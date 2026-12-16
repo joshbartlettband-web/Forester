@@ -57,3 +57,13 @@ Nebraska's four ecoregions (tallgrass, mixed-grass, Sandhills, shortgrass), and 
 ## Building it
 
 `tools/blender/README.md`. The game reads `prototypes/sitting/wander/<biome>.glb` plus `biomes.json` (the published copy carries each model as `<biome>.json`, made with `tools/blender/glb_to_json.py`). `wander-rules.js` decides what happens, and `wander.js` draws it.
+
+## Dev mode
+
+Menu → **Dev mode** (on a computer, the footer button), or add `#dev` to the address. It's remembered on that device. A pink **DEV** tab on the right edge opens the panel:
+
+- **Go to a stop** (1–12), **Wander in** any of the six built biomes, or **go straight to** a sitting, holdout, road event, arch, courthouse or the bridge.
+- **Camera and walking:** behind / high / overhead, 1×, 3× or 8× speed, walk anywhere (through water and up cliffs), show all markers, and see the land without the print shader.
+- **Jump to** the person, a find, the landmark, the shelter, a hazard, the cranes or an exit.
+- **Weather and light:** full daylight, make it dark, bring a storm, clear the sky.
+- **You:** can't be struck (standing never drops below 1), full standing, +100 cred, win the current sitting, fill the Field Guide, new run.

@@ -545,6 +545,16 @@ dialog .readout.on{transform:translate(-50%,0)}
 .card .drift{font:400 14px/1.1 var(--hand,cursive);color:#9c3a2c;padding:2px 8px 0}
 .card .fact{font:500 12px/1.3 var(--ui,system-ui);color:#3c3650;padding:4px 8px 0}.card .fact i{display:block;color:#6a5d4e;margin-top:2px}
 .saidlist{font:400 20px/1.2 var(--hand,cursive);margin:0;padding-left:18px}
+/* dev mode */
+.devbtn{position:fixed;right:0;top:46%;z-index:79;writing-mode:vertical-rl;font:700 11px/1 var(--ui,system-ui);letter-spacing:.12em;padding:9px 5px;border:2px solid var(--ink);border-right:0;border-radius:8px 0 0 8px;background:#ff5fa2;color:#14101d;cursor:pointer;opacity:.9}
+.devbtn[hidden]{display:none}
+.devpanel{position:fixed;right:8px;top:56px;z-index:80;width:min(340px,calc(100vw - 16px));max-height:calc(100vh - 72px);overflow:auto;background:#14101dee;color:#f3ead8;border:2px solid #ff5fa2;border-radius:10px;padding:10px 10px 12px;font:13px/1.3 var(--ui,system-ui);box-shadow:0 8px 24px #0008}
+.devpanel[hidden]{display:none}
+.devpanel h4{margin:10px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#ff9cc6}
+.devpanel .dvh{display:flex;justify-content:space-between;align-items:center}.devpanel .dvr{margin:6px 0 0;opacity:.85;font-size:12px}
+.devpanel .dvg{display:flex;flex-wrap:wrap;gap:4px}
+.devpanel .dv{font:12px/1 var(--ui,system-ui);padding:7px 8px;min-height:30px;border:1px solid #f3ead866;border-radius:6px;background:#2a2238;color:#f3ead8;cursor:pointer}
+.devpanel .dv.on{background:#ff5fa2;color:#14101d;border-color:#ff5fa2;font-weight:700}
 </style>
 
 <div class="wrap">
@@ -597,12 +607,14 @@ dialog .readout.on{transform:translate(-50%,0)}
   <p class="note" id="note"></p>
   <section class="handsec" aria-label="Your hand"><canvas id="pollen" aria-hidden="true"></canvas><div class="handwrap"><div class="hand" id="hand"></div></div></section>
   </div>
-  <div class="foot"><canvas id="pileIcon" width="52" height="52" aria-hidden="true"></canvas><span id="pileInfo"></span><button type="button" id="deckBtn">See your whole deck</button><button type="button" id="guideBtn">Field Guide</button><button type="button" id="howBtn">How it works</button><button type="button" id="creditsBtn">Image credits</button><button type="button" id="recBtn"></button><button type="button" id="newBtn">Start a new run</button><a href="editor.html" target="_blank" rel="noopener">Card editor</a></div>
+  <div class="foot"><canvas id="pileIcon" width="52" height="52" aria-hidden="true"></canvas><span id="pileInfo"></span><button type="button" id="deckBtn">See your whole deck</button><button type="button" id="guideBtn">Field Guide</button><button type="button" id="howBtn">How it works</button><button type="button" id="creditsBtn">Image credits</button><button type="button" id="recBtn"></button><button type="button" id="newBtn">Start a new run</button><a href="editor.html" target="_blank" rel="noopener">Card editor</a><button type="button" id="devToggle">Dev mode</button></div>
 </div>
 
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div id="lens" popover="manual" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="devpanel" id="devPanel" hidden></div>
+<button type="button" class="devbtn" id="devBtn" hidden aria-label="Dev mode">DEV</button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="engine.js"></script>
@@ -710,7 +722,8 @@ async function showMap(){
   $('#forks').innerHTML=opts.map((n,j)=>`<button type="button" class="fork k-${n.kind}" data-j="${j}"><span class="n">${j+1}</span><span class="seen">${n.seen}</span><span class="k">${KLABEL[n.kind]}</span></button>`).join('');
   if(WK){WK.destroy();WK=null}
   const reg=HGEN.regionAt(i);
-  if(G.wander&&WB&&reg.wander&&window.HWANDER&&window.THREE&&THREE.GLTFLoader)try{return await showWander(opts,reg.wander,c)}catch(e){console.warn('wander',e)}
+  const bio=DEV.biome||reg.wander;
+  if(G.wander&&WB&&bio&&window.HWANDER&&window.THREE&&THREE.GLTFLoader)try{return await showWander(opts,bio,c)}catch(e){console.warn('wander',e)}
   $('#walkbox').classList.remove('portrait');$('#whud').hidden=true;$('#wsheet').hidden=true;
   $('#pins').innerHTML=opts.map((n,j)=>`<span class="pin">${j+1}</span>`).join('');
   $('#skipWalk').hidden=false;
@@ -741,7 +754,7 @@ async function showWander(opts,biome,c){
   const old=$('#walk3d'),cv=old.cloneNode();old.replaceWith(cv);
   const crane=cfg.minigame==='cranecount';for(const k in PINS)delete PINS[k];
   WK=await HWANDER.mount(cv,{url:`wander/${biome}.glb`,light:HSCENE.LIGHT(c),seed:G.seed*31+i*977,exits:opts.length,arches:opts.map((n,j)=>ARCHES[(i+j+2)%ARCHES.length]),figure:FIGURES[i%FIGURES.length],cranes:crane,storm:true,
-    pins:PINS,isDone:k=>W&&W.done.has(k),onNear:s=>approach(s),onBlocked:t=>toast(t)});
+    pins:PINS,isDone:k=>W&&W.done.has(k),onNear:s=>approach(s),onBlocked:t=>toast(t),dev:DEV});
   W=WR.start(G,biome,opts[0],WK.slots.map(s=>({kind:s.kind,slot:s.slot,id:s.id,prop:s.prop})));
   W.forks=opts;W.key=k=>W.slots.find(s=>s.key===k);
   if(!crane)W.slots.forEach(s=>{if(s.kind==='minigame')W.done.add(s.key)});    // only the crane count is built so far
@@ -770,7 +783,7 @@ function approach(s){
       b.querySelector('#no').onclick=()=>closeSheet(s.key);b.querySelector('#go').onclick=()=>leaveBy(slot.slot)})}
   const o=WR.offer(G,W,slot);if(!o)return;
   wsheet(`<h3>${o.title}</h3>${o.text?`<p>${o.text}</p>`:''}<span class="cost">${o.costs||''}</span><div class="row">${o.choices.map((t,k)=>{const pr=o.price&&o.price[k];return `<button class="btn${k?' quiet':''}${pr?' buy':''}" data-k="${k}" ${pr&&G.purse<pr?'disabled title="Not enough cred"':''}>${t}</button>`}).join('')}</div>${o.price?`<span class="cost">In your purse: ${G.purse} cred</span>`:''}`,b=>
-    b.querySelectorAll('[data-k]').forEach(x=>x.onclick=async()=>{const k=+x.dataset.k;
+    b.querySelectorAll('[data-k]').forEach(x=>x.onclick=async()=>{const k=+x.dataset.k;if(!W)return;
       if(slot.kind==='minigame'&&k===0){$('#wsheet').hidden=true;const score=await craneCount();return outcome(slot,WR.act(G,W,slot,0,score))}
       outcome(slot,WR.act(G,W,slot,k))}))}
 function outcome(slot,out){
@@ -967,10 +980,10 @@ $('#menuBtn').onclick=()=>{const draw=()=>open(`<h2>Halsey Sittings</h2><div cla
     <button class="btn quiet" id="mRec">${REC.on?'The Recorder is on: turn it off':'The Recorder is off: turn it on'}</button>
     <button class="btn quiet" id="mDeck">Your deck (${G.deck.length})</button><button class="btn quiet" id="mGuide">Field Guide</button><button class="btn quiet" id="mHow">How it works</button>
     <button class="btn quiet" id="mCred">Image credits</button><a class="btn quiet" href="editor.html" target="_blank" rel="noopener" style="text-decoration:none">Card editor</a>
-    <button class="btn quiet" id="mNew">Start a new run</button></div><div class="row"><button class="btn" id="x">Back to the game</button></div>`,b=>{
+    <button class="btn quiet" id="mNew">Start a new run</button><button class="btn quiet" id="mDev">${DEV.on?'Dev mode is on: turn it off':'Dev mode'}</button></div><div class="row"><button class="btn" id="x">Back to the game</button></div>`,b=>{
     b.querySelector('#mSound').onclick=async()=>{await sb.onclick();draw()};b.querySelector('#mRec').onclick=()=>{recBtn.click();draw()};b.querySelector('#mDeck').onclick=()=>$('#deckBtn').click();
     b.querySelector('#mHow').onclick=()=>$('#howBtn').click();b.querySelector('#mGuide').onclick=()=>$('#guideBtn').click();b.querySelector('#mCred').onclick=()=>$('#creditsBtn').click();
-    b.querySelector('#mNew').onclick=()=>$('#newBtn').click();b.querySelector('#x').onclick=close});draw()};
+    b.querySelector('#mNew').onclick=()=>$('#newBtn').click();b.querySelector('#mDev').onclick=()=>{devSet(!DEV.on);close();if(DEV.on)devPanel()};b.querySelector('#x').onclick=close});draw()};
 function render(){
   const S=G.S,T=S.T;renderTop();
   $('#tname').textContent=T.name;$('#tline').textContent=`“${T.line}”`+(T.job&&!PHONE.matches?` (${T.job})`:'');$('#tfirst').textContent=first(T.name);
@@ -1153,9 +1166,53 @@ requestAnimationFrame(frame);
 const PAST_KEY='halsey-past-collectors';
 function loadPast(){try{return JSON.parse(localStorage.getItem(PAST_KEY)||'[]')}catch(e){return[]}}
 function savePast(G){try{const p=loadPast();p.push(HGEN.memorial(G));localStorage.setItem(PAST_KEY,JSON.stringify(p.slice(-8)))}catch(e){}}
-function newRun(){REC.stop();if(WK){WK.destroy();WK=null}G=HGEN.newRun(Date.now()%100000,loadPast());G.wander=true;W=null;G.S=null;DRIFT=[];RUN={sittings:[],told:0,given:0,entries:0};pileIcon();introDialog()}
+function newRun(){REC.stop();if(WK){WK.destroy();WK=null}G=HGEN.newRun(Date.now()%100000,loadPast());G.wander=true;devInstall();W=null;G.S=null;DRIFT=[];RUN={sittings:[],told:0,given:0,entries:0};pileIcon();introDialog()}
 function introDialog(){const me=G.me;open(`<h2>The Survey calls ${me.name}</h2><p class="sub" style="font:400 22px/1.2 var(--hand)">${me.name} is ${me.age}, from Halsey. The summons came, the way it comes for everyone. Walk east to the Missouri. Sit with whoever you meet. Trade what they’ll tell you.</p>
   <p class="sub">Nobody on the road is known ahead of time; they’re different every Survey. The stories you carry and don’t tell will drift. What you tell, you become.</p><div class="row"><button class="btn" id="ok">Set out</button></div>`,b=>b.querySelector('#ok').onclick=()=>{close();showMap()})}
+/* ---------- dev mode: look around. Menu → Dev mode (remembered on this device), or add #dev to the address ---------- */
+const DEV={on:false,biome:null,god:false,speed:1,noclip:false,cam:'follow',raw:false,far:false};
+try{DEV.on=localStorage.getItem('halsey-dev')==='1'||/dev/.test(location.hash)}catch(e){}
+function devSet(on){DEV.on=on;try{localStorage.setItem('halsey-dev',on?'1':'0')}catch(e){}$('#devBtn').hidden=!on;$('#devToggle').textContent=on?'Dev mode: on':'Dev mode';if(!on){Object.assign(DEV,{biome:null,god:false,speed:1,noclip:false,cam:'follow',raw:false,far:false});WK&&WK.devChanged&&WK.devChanged();$('#devPanel').hidden=true}}
+function devInstall(){if(!G)return;let v=G.standing;Object.defineProperty(G,'standing',{configurable:true,enumerable:true,get:()=>v,set:x=>{v=DEV.god?Math.max(1,x):x}})}   /* god mode: standing never drops below 1 */
+function devLeaveWander(){if(WK){WK.destroy();WK=null}W=null;$('#wsheet').hidden=true;$('#mg').hidden=true}
+function devPanel(){
+  const p=$('#devPanel'),i=G.walk.i,reg=HGEN.regionAt(i),bio=DEV.biome||reg.wander;
+  const on=(v,t)=>`<button type="button" class="dv${v?' on':''}"`;
+  const ROUTE=WB?Object.keys(WB.biomes).filter(b=>['forest','sandhills','loup','platte','pivots','bluffs'].includes(b)):[];
+  p.innerHTML=`<div class="dvh"><b>Dev mode</b><button type="button" class="dv" data-a="x">Close</button></div>
+  <p class="dvr">Stop ${i+1} of ${G.walk.N} · ${reg.name} · ${bio||'no Wander'} · seed ${G.seed}<br>Standing ${G.standing} · cred ${G.purse||0}${W?` · daylight ${W.day}${W.night?' (dark)':''}${W.storm?` · storm: ${W.storm.kind} at ${W.storm.at}${W.gotStorm?', passed':''}`:''}`:''}</p>
+  <h4>Go to a stop</h4><div class="dvg">${Array.from({length:G.walk.N},(_,k)=>`${on(k===i)} data-a="stop" data-v="${k}">${k+1}</button>`).join('')}</div>
+  <h4>Wander in</h4><div class="dvg">${on(!DEV.biome)} data-a="bio" data-v="">The route’s</button>${ROUTE.map(b=>`${on(DEV.biome===b)} data-a="bio" data-v="${b}">${WB.biomes[b].name}</button>`).join('')}</div>
+  <h4>Go straight to</h4><div class="dvg">${['sitting','holdout','road','arch','courthouse','bridge'].map(k=>`<button type="button" class="dv" data-a="visit" data-v="${k}">${KIND[k]}</button>`).join('')}</div>
+  <h4>Camera and walking</h4><div class="dvg">${['follow','high','top'].map(c=>`${on(DEV.cam===c)} data-a="cam" data-v="${c}">${{follow:'Behind',high:'High',top:'Overhead'}[c]}</button>`).join('')}${[1,3,8].map(x=>`${on(DEV.speed===x)} data-a="speed" data-v="${x}">${x}× speed</button>`).join('')}
+    ${on(DEV.noclip)} data-a="flag" data-v="noclip">Walk anywhere</button>${on(DEV.far)} data-a="flag" data-v="far">All markers</button>${on(DEV.raw)} data-a="flag" data-v="raw">Without the print</button></div>
+  ${W&&WK?`<h4>Jump to</h4><div class="dvg">${['person','find','landmark','shelter','hazard','minigame','exit'].map(k=>`<button type="button" class="dv" data-a="tp" data-v="${k}">${k==='minigame'?'cranes':k}</button>`).join('')}</div>
+  <h4>Weather and light</h4><div class="dvg"><button type="button" class="dv" data-a="day">Full daylight</button><button type="button" class="dv" data-a="dark">Make it dark</button><button type="button" class="dv" data-a="storm">Storm coming</button><button type="button" class="dv" data-a="clear">Clear the sky</button></div>`:''}
+  <h4>You</h4><div class="dvg">${on(DEV.god)} data-a="flag" data-v="god">Can’t be struck</button><button type="button" class="dv" data-a="heal">Full standing</button><button type="button" class="dv" data-a="cred">+100 cred</button>${G.S&&!G.S.result?'<button type="button" class="dv" data-a="win">Win this sitting</button>':''}<button type="button" class="dv" data-a="guide">Fill the Field Guide</button><button type="button" class="dv" data-a="new">New run</button></div>`;
+  p.hidden=false;
+  p.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+    if(a==='x'){p.hidden=true;return}
+    if(a==='stop'){close();devLeaveWander();G.walk.i=+v;G.walk.forks=null;showMap()}
+    if(a==='bio'){DEV.biome=v||null;close();devLeaveWander();if(G.S&&!G.S.result){G.S=null}showMap()}
+    if(a==='visit'){close();devLeaveWander();const n=HGEN.forks(G,[v])[0];if(v==='bridge'){n.place='bridge'}visit(HGEN.go(G,n));p.hidden=true;return}
+    if(a==='cam'){DEV.cam=v;WK&&WK.devChanged()}
+    if(a==='speed')DEV.speed=+v;
+    if(a==='flag'){DEV[v]=!DEV[v];WK&&WK.devChanged();if(v==='far'||v==='raw'){}}
+    if(a==='tp'&&W&&WK){const s=WK.slots.find(s=>s.kind===v&&!W.done.has(s.key)&&!(v==='exit'&&s.slot>=W.forks.length));if(s){WK.teleport(s.key);p.hidden=true;return}toast('Nothing like that left here.')}
+    if(a==='day'&&W){W.day=WR.DAY;W.night=false;wanderHUD()}
+    if(a==='dark'&&W){W.day=0;W.night=true;wanderHUD()}
+    if(a==='storm'&&W){const k=(W.cfg.storm&&W.cfg.storm.kind)||'thunderstorm';W.storm={kind:k,at:Math.max(0,W.day-1),words:WR.STORM_WORDS[k]||WR.STORM_WORDS.thunderstorm};W.gotStorm=false;wanderHUD();toast(`${W.storm.words[0]}. Weather’s coming.`)}
+    if(a==='clear'&&W){W.storm=null;wanderHUD()}
+    if(a==='flag'&&v==='god'&&DEV.god&&G.standing<1)G.standing=1;
+    if(a==='heal'){G.standing=K.MAX_STANDING;renderTop()}
+    if(a==='cred'){G.purse=(G.purse||0)+100;renderTop()}
+    if(a==='win'&&G.S){p.hidden=true;G.S.cred=Math.max(G.S.cred,G.S.threshold);$('#endBtn').click();return}
+    if(a==='guide'&&WB){let n=0;for(const [b,c] of Object.entries(WB.biomes))for(const f of c.finds||[])if(f.fact&&guideAdd(`${b}:${f.id}`))n++;toast(`${n} pages added to the Field Guide.`)}
+    if(a==='new'){p.hidden=true;newRun();return}
+    renderTop();devPanel()}}
+$('#devBtn').onclick=()=>$('#devPanel').hidden?devPanel():($('#devPanel').hidden=true);
+$('#devToggle').onclick=()=>{devSet(!DEV.on);if(DEV.on)devPanel()};
+devSet(DEV.on);
 newRun();
 window.__sit={get G(){return G},sit:j=>{close();if(WK){WK.destroy();WK=null}W=null;visit(HGEN.go(G,HGEN.forks(G)[j||0]))},get WK(){return WK},get W(){return W},road:i=>roadDialog({road:i}),lens:id=>{const c=K.inst(id);open(cardHTML(c,{tag:'div',full:true}),null)},jump:i=>{close();G.walk.i=i;G.walk.forks=null;showMap()},get sel(){return sel.length},clear:()=>{sel=[];render()},pick:i=>{const c=G.S.hand[i];if(c&&!sel.includes(c)&&sel.length<3&&K.costOf(G,c)<=G.S.trust-cost()){sel.push(c);render()}},tell:()=>$('#tellBtn').click(),end:()=>$('#endBtn').click(),visit:id=>{const b=document.querySelector(`[data-id="${id}"]`);if(b&&!b.disabled)b.click()}};
 })();

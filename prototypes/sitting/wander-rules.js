@@ -181,5 +181,5 @@ function leave(G, W) {
   return out;
 }
 
-root.HWANDER_RULES = { DAY, setBiomes, start, offer, act, leave, defaultSlots, STORM_HIT };
+root.HWANDER_RULES = { DAY, setBiomes, start, offer, act, leave, defaultSlots, STORM_HIT, STORM_WORDS };
 })(typeof window !== 'undefined' ? window : globalThis);

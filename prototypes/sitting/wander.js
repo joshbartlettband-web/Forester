@@ -26,7 +26,7 @@ async function mount(cv, opt) {
   const HW = root.HWALK, R = HW.rng(opt.seed || 1);
   const gltf = await loadBiome(opt.url);
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'low-power' });
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 9 / 16, .3, 700);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 9 / 16, .3, 1000);
   const world = gltf.scene; scene.add(world);
   const ink = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   let terrain = null; const slots = [];
@@ -133,6 +133,7 @@ async function mount(cv, opt) {
 
   /* the loop */
   let last = performance.now(), acc = 0, blocked = '';
+  const dev = opt.dev || {};    // dev mode (sitting.html): speed, noclip, cam ('follow' | 'high' | 'top'), raw, far
   const v3 = new THREE.Vector3();
   function tick(now) {
     if (!alive) return; requestAnimationFrame(tick);
@@ -141,15 +142,15 @@ async function mount(cv, opt) {
       const d = v3.set(target.x - P.x, 0, target.z - P.z), dist = d.length();
       if (dist < .4) { target = null; if (onArrive) { const f = onArrive; onArrive = null; f(); } }
       else {
-        d.normalize(); const len = Math.min(dist, 5.2 * step);
+        d.normalize(); const len = Math.min(dist, 5.2 * step * (dev.speed || 1));
         /* steer around what you can't cross: straight on if you can, else up to 75 degrees either side */
         let moved = false, why = '';
         for (const turn of [0, .45, -.45, .9, -.9, 1.3, -1.3]) {
           const c = Math.cos(turn), sn = Math.sin(turn), dx = d.x * c - d.z * sn, dz = d.x * sn + d.z * c;
           const nx = P.x + dx * len, nz = P.z + dz * len, ny = hAt(nx, nz);
           if (Math.abs(nx) > half - 5 || Math.abs(nz) > half - 5) { why = 'edge'; continue; }
-          if (ny < WATER - .25) { why = 'water'; continue; }
-          if ((ny - P.y) / Math.max(.01, len) > 1.1) { why = 'steep'; continue; }
+          if (ny < WATER - .25 && !dev.noclip) { why = 'water'; continue; }
+          if ((ny - P.y) / Math.max(.01, len) > 1.1 && !dev.noclip) { why = 'steep'; continue; }
           P.set(nx, ny, nz); yaw += ((Math.atan2(-dx, -dz) - yaw + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, step * 2.2); moved = true; break;
         }
         if (!moved) { target = null; opt.onBlocked && opt.onBlocked(why === 'water' ? 'The water’s too deep here.' : why === 'edge' ? 'That’s as far as this place goes.' : 'Too steep to climb here.'); }
@@ -165,18 +166,21 @@ async function mount(cv, opt) {
     if (me) { me.position.set(P.x, P.y, P.z); me.position.y += Math.abs(Math.sin(t * 9)) * (target ? .08 : 0); }
     // camera: behind and above, looking a little ahead (portrait: the horizon sits high)
     const back = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    camera.position.set(P.x + back.x * 9, P.y + 4.6, P.z + back.z * 9);
-    camera.lookAt(P.x - back.x * 16, P.y + 1.2, P.z - back.z * 16);
+    if (dev.cam === 'top') { camera.position.set(P.x + back.x * .01, P.y + 150, P.z + back.z * .01); camera.lookAt(P.x, P.y, P.z); }
+    else if (dev.cam === 'high') { camera.position.set(P.x + back.x * 34, P.y + 26, P.z + back.z * 34); camera.lookAt(P.x - back.x * 10, P.y, P.z - back.z * 10); }
+    else { camera.position.set(P.x + back.x * 9, P.y + 4.6, P.z + back.z * 9); camera.lookAt(P.x - back.x * 16, P.y + 1.2, P.z - back.z * 16); }
+    if (dev.cam && dev.cam !== 'follow') scene.fog.far = 1000;
     lamp.position.set(P.x, P.y + 2.2, P.z);
     for (const g of glints) { const f = .85 + .15 * Math.sin(t * 4 + g.k); g.g.scale.set(2.2 * f, 2.2 * f, 1); }
     if (storm.visible) { storm.position.x = -340 + stormP * 300; storm.children.forEach((c, i) => c.position.z += Math.sin(t * .2 + i) * .02); }
-    renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+    if (dev.raw) { renderer.setRenderTarget(null); renderer.render(scene, camera); }      // dev: the land without the print
+    else { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
     if (post.uniforms.fade.value > 0 && !transitioning) post.uniforms.fade.value = Math.max(0, post.uniforms.fade.value - .06);
     // pins over what you can see
     const r = cv.getBoundingClientRect();
     for (const s of slots) { const el = opt.pins && opt.pins[s.key]; if (!el) continue; const done = opt.isDone && opt.isDone(s.key);
       v3.set(s.pos.x, s.pos.y + (s.kind === 'exit' ? 9 : s.kind === 'person' ? 4.4 : 2.6), s.pos.z).project(camera); const dist = Math.hypot(P.x - s.pos.x, P.z - s.pos.z);
-      const vis = v3.z < 1 && Math.abs(v3.x) < 1.1 && v3.y < 1.1 && !done && dist < (pal === PN ? 45 : 130) && !(s.kind === 'hazard' && pal === PN);
+      const vis = v3.z < 1 && Math.abs(v3.x) < 1.1 && v3.y < 1.1 && !done && (dev.far || (dist < (pal === PN ? 45 : 130) && !(s.kind === 'hazard' && pal === PN)));
       el.style.opacity = vis ? 1 : 0; el.style.pointerEvents = vis ? 'auto' : 'none';
       el.style.transform = `translate(${((v3.x + 1) / 2 * r.width).toFixed(0)}px,${((1 - v3.y) / 2 * r.height).toFixed(0)}px) translate(-50%,-100%)`; }
   }
@@ -185,6 +189,8 @@ async function mount(cv, opt) {
   return {
     slots, size: S,
     debug() { return { P: [P.x, P.y, P.z].map(v => +v.toFixed(1)), target: target && [target.x, target.z].map(v => +v.toFixed(1)), paused, slots: slots.map(s => [s.key, +s.pos.x.toFixed(0), +s.pos.z.toFixed(0), +Math.hypot(P.x - s.pos.x, P.z - s.pos.z).toFixed(0)]) }; },
+    devChanged() { setInks(dayFrac, pal === PN); },
+    teleport(key) { const s = slots.find(q => q.key === key); if (!s) return; P.set(s.pos.x + 3, hAt(s.pos.x + 3, s.pos.z + 3), s.pos.z + 3); target = null; near.delete(key); },
     walkToSlot(key) { const s = slots.find(q => q.key === key); if (!s) return; near.delete(key); walkTo(s.pos.x, s.pos.z); },
     pause(v) { paused = v; if (v) target = null; },
     release(key) { /* step back out of a slot's circle so declining doesn't re-ask at once */ near.add(key); },
