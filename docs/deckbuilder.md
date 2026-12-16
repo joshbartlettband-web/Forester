@@ -202,4 +202,18 @@ The owner's direction: the mechanics are fine, but the flavor text and pictures 
 - **Card faces** now show only the cost, title, event with its rule, theme · place · era, and Weight × Vivid. The quote, the picture, drift notes and real-history facts appear when you hold a card (phone) or point at it (computer).
 - **Reputation** replaces trust as what you spend each day ("Rep" on phones). **Cred** replaces credibility as what you win against a teller's threshold.
 - The Recorder still says "Credibility" in its formal machine voice. Its voice clips would need re-rendering to change.
-- Open: cred as a currency spent across the run (see the reply of Dec 16).
+- Cred is now a purse (below).
+
+## The purse (Dec 16)
+
+Cred you win in a sitting goes into a purse (past the threshold it still counts half). You spend it or keep it; what's left at the end counts toward your score, so every purchase trades the record for staying alive. Prices are in `PRICE` in `game.js`:
+
+| Where | What | Price |
+|---|---|---|
+| The Wander: someone on the road | Buy their story: always rare, and they warn you if weather's coming | 60 |
+| The Wander: the line shack | A bed: +1 standing for sure (waiting for free gives a 50% chance, none in a storm) | 60 |
+| Courthouse | The clerk's fee, per story filed | 20 |
+
+Final score = filed + cred left + standing × 20. A standing point costs 60 cred and is worth 20 at the end, so beds are for surviving, not for score.
+
+Walk-bot (800 runs): balanced 29% struck (33% before the purse), cautious 19% (22%). The bot buys about 2.4 beds and 3.2 stories a run. Median score 2955 (balanced), within the same ranks.

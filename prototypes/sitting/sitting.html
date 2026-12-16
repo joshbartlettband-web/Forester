@@ -350,7 +350,7 @@ dialog[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden
   .pips,.scorebox b{box-shadow:none}
   .stats .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .stats>span{display:inline-flex;align-items:center;gap:5px}
-  .stats>span.scorebox::before{content:"Score";font-size:12px;color:var(--on);opacity:.85}
+  .stats>span.scorebox::before{content:"Cred";font-size:12px;color:var(--on);opacity:.85}
   .pips{gap:1px;padding:2px}.pips i{width:7px;height:14px}
   .stats b{font-size:16px}
   .scorebox b{min-width:40px;padding:0 6px}
@@ -358,7 +358,7 @@ dialog[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden
   .keeps{gap:4px;min-width:0;overflow:hidden;padding:2px 0 4px}
   .stats>span:nth-child(3){min-width:0;flex:0 1 auto;overflow:hidden}
   .stats>span:nth-child(1),.stats>span:nth-child(2){flex:none}
-  @media (max-width:380px){.stats>span.scorebox::before{display:none}.pips i{width:6px}.stats{gap:6px}}
+  @media (max-width:380px){.stats>span.scorebox::before{font-size:11px}.pips i{width:6px}.stats{gap:6px}}
   .soundbtn{display:none}
   .menubtn{display:inline-grid;place-items:center;width:42px;height:30px;border-radius:8px;font-size:18px;line-height:1;color:var(--ink);flex:none;margin-bottom:3px;--lip:3px;border-width:2px}
   .menubtn::after{content:"";position:absolute;inset:-7px -3px}
@@ -552,7 +552,7 @@ dialog .readout.on{transform:translate(-50%,0)}
     <h1>Halsey, NE</h1>
     <div class="stats" aria-live="polite">
       <span><span class="lbl">Standing </span><span class="pips" id="standPips"></span> <b id="stand"></b></span>
-      <span class="scorebox"><span class="lbl">Score </span><b id="score"></b></span>
+      <span class="scorebox" title="Your purse: cred to spend or keep. What’s left counts toward your score."><span class="lbl">Cred </span><b id="score"></b></span>
       <span><span class="lbl">Keepsakes </span><span class="keeps" id="keeps"></span></span>
       <button type="button" class="soundbtn" id="soundBtn" aria-pressed="false">Sound off</button>
       <button type="button" class="menubtn" id="menuBtn" aria-label="Menu: sound, your deck, how it works, credits, new run">☰</button>
@@ -685,10 +685,9 @@ function cardHTML(c,{pressed=false,cant=false,tag='button',extra='',full=false}=
 
 /* ---------- top bar ---------- */
 function renderTop(){
-  const live=G.S&&!G.S.result?G.S.cred:0;
   $('#stand').textContent=`${Math.max(0,G.standing)}`;
   $('#standPips').innerHTML=Array.from({length:K.MAX_STANDING},(_,i)=>`<i class="${i<G.standing?'on':''}"></i>`).join('');$('#standPips').classList.toggle('low',G.standing<=4);
-  $('#score').textContent=G.score+live;renderKeeps();
+  $('#score').textContent=G.purse||0;renderKeeps();
   $('#pileInfo').textContent=G.S&&!G.S.result?`Draw pile ${G.S.draw.length} · Told today ${G.S.discard.length} · Deck ${G.deck.length}`:`Deck ${G.deck.length} · Filed ${G.filed}`}
 
 /* ---------- the map ---------- */
@@ -770,7 +769,7 @@ function approach(s){
     return wsheet(`<h3>${n.seen}</h3><p>${KLABEL[n.kind]}.${W.storm&&!W.gotStorm?' The weather may catch you at the edge.':''}${W.night?' You’ll walk the last of it in the dark (−1 standing).':''}</p><div class="row"><button class="btn" id="go">Take this road</button><button class="btn quiet" id="no">Not yet</button></div>`,b=>{
       b.querySelector('#no').onclick=()=>closeSheet(s.key);b.querySelector('#go').onclick=()=>leaveBy(slot.slot)})}
   const o=WR.offer(G,W,slot);if(!o)return;
-  wsheet(`<h3>${o.title}</h3>${o.text?`<p>${o.text}</p>`:''}<span class="cost">${o.costs||''}</span><div class="row">${o.choices.map((t,k)=>`<button class="btn${k?' quiet':''}" data-k="${k}">${t}</button>`).join('')}</div>`,b=>
+  wsheet(`<h3>${o.title}</h3>${o.text?`<p>${o.text}</p>`:''}<span class="cost">${o.costs||''}</span><div class="row">${o.choices.map((t,k)=>{const pr=o.price&&o.price[k];return `<button class="btn${k?' quiet':''}${pr?' buy':''}" data-k="${k}" ${pr&&G.purse<pr?'disabled title="Not enough cred"':''}>${t}</button>`}).join('')}</div>${o.price?`<span class="cost">In your purse: ${G.purse} cred</span>`:''}`,b=>
     b.querySelectorAll('[data-k]').forEach(x=>x.onclick=async()=>{const k=+x.dataset.k;
       if(slot.kind==='minigame'&&k===0){$('#wsheet').hidden=true;const score=await craneCount();return outcome(slot,WR.act(G,W,slot,0,score))}
       outcome(slot,WR.act(G,W,slot,k))}))}
@@ -780,6 +779,7 @@ function outcome(slot,out){
   let html='',cards=[];
   for(const o of out){
     if(o.standing){HSOUND.play(o.standing<0?'standing':'warm');floatAt($('#stand'),`${o.standing>0?'+':''}${o.standing} standing`,o.standing<0);if(o.standing<0){buzz([20,40,30]);shake(60)}}
+    if(o.cred){HSOUND.play('file');floatAt($('#score'),`${o.cred} cred`,true)}
     if(o.t==='storm'||o.t==='noticed'||o.t==='dark')WK&&WK.flash();
     if(o.text)html+=`<p class="out${o.standing<0||o.t==='storm'||o.t==='hurt'?' bad':o.standing>0||o.t==='card'?' good':''}">${o.text}</p>`;
     if(o.card)cards.push(o.card);
@@ -818,7 +818,7 @@ function peek(n,can,go){const T=n.teller&&TELLER[n.teller];
   const face=T?`<img src="${T.drawing}" alt="">`:`<img class="ic" src="icons/${KICON[n.kind]}.svg" alt="">`;
   const name=T?T.name:n.kind==='road'?K.ROAD[n.road].title:n.kind==='courthouse'?'The Register of Deeds':n.kind==='arch'?'An arch on the road':KIND[n.kind];
   const what=T?`${T.placeName}. Wants <b>${T.want}</b>. You’ll need <b>${K.threshold(n)}</b> cred.${n.kind==='holdout'?' Never signed: harder, and a keepsake if you win.':''}`:
-    n.kind==='road'?'Something on the road. You choose what to do about it.':n.kind==='arch'?'Rest (+3 standing) or retell one story to make it more vivid.':n.kind==='courthouse'?'File stories into the record for score, and take a keepsake.':'';
+    n.kind==='road'?'Something on the road. You choose what to do about it.':n.kind==='arch'?'Rest (+3 standing) or retell one story to make it more vivid.':n.kind==='courthouse'?`File stories into the record for score (${K.PRICE.file} cred each), and take a keepsake.`:'';
   open(`<div class="peek-hd"><span class="dot" style="--ring:${RING[n.kind]}">${face}</span><div><div class="k">${KIND[n.kind]}</div><h2 style="margin:0">${name}</h2></div></div><p class="sub">${what}</p>
     <div class="row">${can?'<button class="btn quiet" id="no">Not yet</button><button class="btn" id="go">Go</button>':`<span class="sub" style="margin:0">${G.visited.includes(n.id)?'Already visited.':'Not reachable from here.'}</span><button class="btn quiet" id="no">Close</button>`}</div>`,
     b=>{b.querySelector('#no').onclick=close;if(can)b.querySelector('#go').onclick=()=>{close();go()}},'peek')}
@@ -1042,7 +1042,7 @@ function keepChoice(b,opts,onPick){const row=b.querySelector('#kpick');opts.forE
 function tradeDialog(){
   const S=G.S,T=S.T,off=K.offers(G),hold=S.node.kind==='holdout',kopts=hold?K.keepOffer(G,2):[];let take=null,give=null,keep=null,noTake=false,noGive=false;
   const dv=c=>{const d=K.draftValue(G,c);return`<span class="filev" style="color:${d>=0?'var(--good)':'var(--warn)'}">${d>=0?'+':''}${d} vs <span class="long">your </span>deck</span>`};
-  const draw=()=>open(`<h2>${first(T.name)} trades with you</h2><p class="sub">You reached ${S.cred} cred<span class="long"> (${S.scored} counts toward your score: past the threshold it counts half)</span>. <span class="ph-only">Take one, give one, or skip either. Hold a card to read it.</span><span class="long">Take one of their stories and give one of yours, or skip either. A story below your deck’s average (<b>${K.deckAverage(G)}</b> per reputation) makes your hands worse; giving one away makes them better. Stories you give may come back retold.${hold?' His stories are unsigned: they can’t be filed.':''}</span></p>
+  const draw=()=>open(`<h2>${first(T.name)} trades with you</h2><p class="sub">You reached ${S.cred} cred. <b>+${S.scored}</b> to your purse<span class="long"> (past the threshold, cred counts half)</span>. <span class="ph-only">Take one, give one, or skip either. Hold a card to read it.</span><span class="long">Take one of their stories and give one of yours, or skip either. A story below your deck’s average (<b>${K.deckAverage(G)}</b> per reputation) makes your hands worse; giving one away makes them better. Stories you give may come back retold.${hold?' His stories are unsigned: they can’t be filed.':''}</span></p>
     <p class="sub"><b>Take one</b> <button class="btn quiet" id="noTake" aria-pressed="${noTake}" style="padding:2px 10px;font-size:14px;margin-left:8px">${noTake?'Taking nothing ✓':'Take nothing'}</button></p><div class="pick pg" id="takeRow" data-pg="take">${off.map(c=>cardHTML(c,{pressed:take===c,extra:dv(c)})).join('')}</div>
     <p class="sub"><b>Give one</b> <button class="btn quiet" id="noGive" aria-pressed="${noGive}" style="padding:2px 10px;font-size:14px;margin-left:8px">${noGive?'Giving nothing ✓':'Give nothing'}</button></p><div class="pg" id="giveRow" data-pg="give">${G.deck.map(c=>cardHTML(c,{pressed:give===c,extra:dv(c)})).join('')}</div>
     <div class="row"><button class="btn" id="ok" ${(take||noTake)&&(give||noGive)?'':'disabled'}>${hold?'Trade, then the keepsake':'Trade'}</button></div>`,b=>{
@@ -1068,14 +1068,14 @@ function archDialog(){
   draw()}
 function courtDialog(){HSOUND.motif('courthouse');
   const kopts=K.keepOffer(G,2);let picks=[],keep=null;PAGE.court=0;
-  const draw=()=>open(`<h2>The Register of Deeds</h2><p class="sub">File up to two stories into the record<span class="long">. They leave your deck for good and add to your score. Small decks draw their best stories more often. Unsigned stories can’t be filed, and you keep at least 8</span><span class="ph-only">, for score. Then take a keepsake</span>.</p>
+  const draw=()=>open(`<h2>The Register of Deeds</h2><p class="sub">File up to two stories into the record, ${K.PRICE.file} cred each<span class="long">. They leave your deck for good and add to your score. Small decks draw their best stories more often. Unsigned stories can’t be filed, and you keep at least 8</span><span class="ph-only">, for score. Then take a keepsake</span>. You have ${G.purse} cred.</p>
     <div class="pg" id="row" data-pg="court">${G.deck.map(c=>cardHTML(c,{pressed:picks.includes(c),cant:!K.canFile(G,c),extra:`<span class="filev">${K.canFile(G,c)?`File for +${K.fileValue(c)}`:'Can’t be filed'}</span>`})).join('')}</div>
     <p class="sub"><b>Take a keepsake</b></p><div class="kpick" id="kpick"></div>
-    <div class="row"><span class="sub" style="margin:0">${picks.length?`Filing ${picks.length}: +${picks.reduce((a,c)=>a+K.fileValue(c),0)} to your score`:'Filing nothing'}</span><button class="btn" id="ok" ${keep||!kopts.length?'':'disabled'}>Done</button></div>`,b=>{
+    <div class="row"><span class="sub" style="margin:0">${picks.length?`Filing ${picks.length} for ${picks.length*K.PRICE.file} cred: +${picks.reduce((a,c)=>a+K.fileValue(c),0)} to your score`:'Filing nothing'}</span><button class="btn" id="ok" ${keep||!kopts.length?'':'disabled'}>Done</button></div>`,b=>{
       b.querySelector('#row').onclick=e=>{const x=e.target.closest('[data-uid]');if(!x)return;const c=G.deck.find(c=>c.uid==x.dataset.uid);if(!K.canFile(G,c))return;
-        if(picks.includes(c))picks=picks.filter(p=>p!==c);else if(picks.length<2&&G.deck.length-picks.length>8)picks.push(c);draw()};
+        if(picks.includes(c))picks=picks.filter(p=>p!==c);else if(picks.length<2&&G.deck.length-picks.length>8&&G.purse>=(picks.length+1)*K.PRICE.file)picks.push(c);else if(G.purse<(picks.length+1)*K.PRICE.file)toast('Not enough cred for the clerk’s fee.');draw()};
       keepChoice(b,kopts,k=>{keep=k;b.querySelector('#ok').disabled=false});if(keep)b.querySelector(`[data-k="${keep}"]`).setAttribute('aria-pressed','true');
-      b.querySelector('#ok').onclick=()=>{const pts=K.file(G,picks);K.takeKeep(G,keep);if(pts){HSOUND.play('file');floatAt($('#score'),`+${pts}`)}if(keep)setTimeout(()=>HSOUND.play('keepsake'),300);back()}});
+      b.querySelector('#ok').onclick=()=>{const pts=K.file(G,picks);K.takeKeep(G,keep);if(pts){HSOUND.play('file');floatAt($('#score'),`−${picks.length*K.PRICE.file} cred`,true);renderTop()}if(keep)setTimeout(()=>HSOUND.play('keepsake'),300);back()}});
   draw()}
 function roadDialog(n){
   const ev=K.ROAD[n.road];
@@ -1097,7 +1097,7 @@ function endRun(){
     <p class="sub">${G.over&&!G.struck?`Somebody walking the Survey later may meet ${first(G.me.name)} on the road.`:''}</p>
     ${recLines(toks)}
     <div class="hist">${G.history.map(h=>`<div>${TELLER[h.teller].name}${h.kind==='holdout'?' (holdout)':''}: ${h.cred} of ${h.threshold} · ${h.result==='won'?'won':'not believed'}</div>`).join('')}</div>
-    <p class="sub">Cred and filing ${G.score} + standing ${Math.max(0,G.standing)} × 20 = <b>${fs}</b>.<br>Ranks: ${K.RANKS.map(([n,r])=>`${r} ${n}+`).join(' · ')}.</p>
+    <p class="sub">Filed ${G.score} + cred left ${G.purse||0} + standing ${Math.max(0,G.standing)} × 20 = <b>${fs}</b>.<br>Ranks: ${(G.walk?K.RANKS_WALK:K.RANKS).map(([n,r])=>`${r} ${n}+`).join(' · ')}.</p>
 </div>
     <div class="row"><button class="btn" id="again">Go again</button></div>`,b=>{sheet=b;b.querySelector('#again').onclick=()=>{REC.stop();sheet=null;close();newRun()};
       b.querySelector('#hear').onclick=()=>{if(!REC.on){REC.set(true);paintRec()}recSay(toks)}});
@@ -1125,8 +1125,8 @@ $('#howBtn').onclick=()=>(PAGE.how=0,open(`<h2>How the Survey works</h2><div cla
   <p><b>Cred is what you win.</b> Tell one to three stories at once: Weight × Vivid. Stories that share a theme, place, era or person raise Vivid. So does a story about what they want.</p>
   <p><b>Reach their threshold within ${DAYS} days</b> and they trade: take one of theirs, give one of yours. Fall short and you lose 3 standing.</p>
   <p><b>Standing is your health</b> for the whole run. Unanswered doubts and risky stories cost it. At zero your testimony is struck.</p>
-  <p><b>Courthouses</b> file stories into the record for score, and give you a keepsake: a barn quilt that changes the rules.</p>
-  <p><b>Your score</b> is the cred you earned (past a teller’s threshold it counts half), plus filing, plus standing × 20. It decides your rank.</p><p><b>The Recorder</b> is the Survey’s machine. It reads each telling into the record in its own level voice, closes each sitting, and at the end reads your whole record back, composed from what you actually told. Turn it off from the menu.</p><p><b>Reading a card.</b> Hold it (phone) or point at it (computer) and it lifts out, large. On a phone, keep your finger down and slide along the hand to read the next one.</p><p><b>Words on the cards.</b> <i>Retain</i>: stays in hand at day’s end. <i>Ethereal</i>: gone if not told today. Giving a story away or filing it removes it for the rest of the run.</p></div><div class="row"><button class="btn" id="x">Got it</button></div>`,b=>b.querySelector('#x').onclick=close));
+  <p><b>Courthouses</b> file stories into the record for score (the clerk charges ${K.PRICE.file} cred a story), and give you a keepsake: a barn quilt that changes the rules.</p>
+  <p><b>Cred</b> you win in a sitting goes into your purse (past a teller’s threshold it counts half). Spend it on the Wander (a story from someone on the road, a bed in a line shack) or at the courthouse, or keep it.</p><p><b>Your score</b> is what you filed, plus the cred left in your purse, plus standing × 20. It decides your rank.</p><p><b>The Recorder</b> is the Survey’s machine. It reads each telling into the record in its own level voice, closes each sitting, and at the end reads your whole record back, composed from what you actually told. Turn it off from the menu.</p><p><b>Reading a card.</b> Hold it (phone) or point at it (computer) and it lifts out, large. On a phone, keep your finger down and slide along the hand to read the next one.</p><p><b>Words on the cards.</b> <i>Retain</i>: stays in hand at day’s end. <i>Ethereal</i>: gone if not told today. Giving a story away or filing it removes it for the rest of the run.</p></div><div class="row"><button class="btn" id="x">Got it</button></div>`,b=>b.querySelector('#x').onclick=close));
 
 /* the portrait develops as credibility rises */
 let lastT=performance.now();

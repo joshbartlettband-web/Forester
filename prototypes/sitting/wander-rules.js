@@ -14,6 +14,8 @@
      chance (NOTICE per stop) that it costs 1 standing. It never shows itself; you only see where it was.
    - Risky finds pay better (a rare story, sometimes a keepsake) but 35% of the time they hurt (1 standing).
    Getting through a Wander unhurt restores 1 standing; the walk restores nothing else.
+   The purse (cred won in sittings, PRICE in game.js) buys a story from the person on the road, or a bed at the
+   line shack (+1 standing for sure).
    Rewards: finds become stories in your deck and pages in the Field Guide; the person met on the road gives
    a story or a warning; the landmark shows you what's ahead (the storm, and who waits at each fork); the
    minigame pays by how well you do.
@@ -90,9 +92,9 @@ function offer(G, W, slot) {
   switch (slot.kind) {
     case 'find': return { title: slot.find.title, text: slot.find.risk || '', risky: !!slot.find.risk, choices: slot.find.risk ? ['Take the risk', 'Leave it'] : ['Look closer', 'Walk on'], costs };
     case 'hazard': return { title: slot.hazard.title, text: slot.hazard.text, choices: ['Go around (1 daylight)', 'Push through'], costs: '' };
-    case 'person': return { title: 'Someone on the road', text: '', choices: ['Stop and talk', 'Nod and walk on'], costs };
+    case 'person': return { title: 'Someone on the road', text: 'They have a story they’d sell you.', choices: ['Stop and talk', `Buy their story (${K.PRICE.story} cred)`, 'Nod and walk on'], price: [0, K.PRICE.story, 0], costs };
     case 'landmark': return { title: (BIOMES.landmarkNames || {})[slot.prop] || slot.prop, text: 'From up there you could see what’s coming.', choices: ['Climb up and look', 'Walk on'], costs };
-    case 'shelter': return { title: 'Shelter', text: W.storm && !W.gotStorm ? 'The sky in the west is wrong. You could wait here.' : 'A place out of the weather.', choices: ['Wait it out here', 'Walk on'], costs: 'Waiting costs 1 daylight.' };
+    case 'shelter': return { title: 'A line shack', text: (W.storm && !W.gotStorm ? 'The sky in the west is wrong. You could wait here. ' : '') + 'The stove’s warm and there’s a coffee can for money.', choices: ['Wait it out here', `Pay for a bed (${K.PRICE.bed} cred)`, 'Walk on'], price: [0, K.PRICE.bed, 0], costs: 'Waiting costs 1 daylight. A bed: +1 standing.' };
     case 'minigame': return { title: (BIOMES.minigames || {})[W.cfg.minigame] || 'Something to count', text: '', choices: ['Try it', 'Walk on'], costs, minigame: W.cfg.minigame };
     default: return null;
   }
@@ -116,12 +118,16 @@ function act(G, W, slot, choice, score) {
     if (G.standing <= 0) { G.over = true; G.struck = true; }
     return out;
   }
-  if (choice !== 0) { W.done.add(slot.key); return out; }      // walked on: free
+  const paid = (slot.kind === 'person' || slot.kind === 'shelter') && choice === 1;
+  if (paid && !K.spend(G, slot.kind === 'person' ? K.PRICE.story : K.PRICE.bed)) return out;   // can't afford it: nothing happens
+  if (choice !== 0 && !paid) { W.done.add(slot.key); return out; }      // walked on: free
   W.done.add(slot.key);
+  if (paid) out.push({ t: 'paid', cred: -(slot.kind === 'person' ? K.PRICE.story : K.PRICE.bed) });
   if (slot.kind === 'shelter') {   // wait here until the storm has passed (or rest an hour if none comes)
     const pending = W.storm && !W.gotStorm;
     W.sheltered = true; spend(G, W, pending ? Math.max(1, W.day - W.storm.at) : 1, out);
-    if (!pending && r() < .5) { G.standing = Math.min(K.MAX_STANDING, G.standing + 1); out.push({ t: 'rest', standing: 1, text: 'You rest out of the wind.' }); }
+    if (paid) { G.standing = Math.min(K.MAX_STANDING, G.standing + 1); out.push({ t: 'rest', standing: 1, text: pending ? 'You sleep through the worst of it in a real bed.' : 'You sleep in a real bed. You wake up yourself again.' }); }
+    else if (!pending && r() < .5) { G.standing = Math.min(K.MAX_STANDING, G.standing + 1); out.push({ t: 'rest', standing: 1, text: 'You rest out of the wind.' }); }
     else if (!pending) out.push({ t: 'rest', text: 'You rest. Nothing comes.' });
     return out;
   }
@@ -133,6 +139,10 @@ function act(G, W, slot, choice, score) {
     const c = findCard(G, W, f, f.risk ? 'rare' : 'uncommon');
     out.push({ t: 'card', card: c, guide: f.fact ? `${W.biome}:${f.id}` : null, text: f.risk ? 'It was worth it.' : '' });
     if (f.risk && r() < .25) { const k = K.keepOffer(G, 1)[0]; if (k) { K.takeKeep(G, k); out.push({ t: 'keep', keep: k }); } }
+  } else if (slot.kind === 'person' && paid) {   // a bought story: always rare, and they still tell you what's coming
+    const c = H.story(G.r, { theme: pick(['Kin', 'Work', 'Weather', 'Strange', 'Leaving'], r), place: G.walk.regionPlace || 'halsey', era: 'Later', rarity: 'rare' }); K.register({ cards: [c] }); const i = K.inst(c.id); G.deck.push(i);
+    out.push({ t: 'card', card: i, text: 'They count the money twice, then tell it like they mean it.' });
+    if (W.storm && !W.gotStorm) out.push({ t: 'warn', text: `“And weather’s coming: ${W.storm.words[0].toLowerCase()}.”`, storm: true });
   } else if (slot.kind === 'person') {
     const x = r();
     if (x < .6) { const c = H.story(G.r, { theme: pick(['Kin', 'Work', 'Weather', 'Strange', 'Leaving'], r), place: G.walk.regionPlace || 'halsey', era: 'Later', rarity: 'uncommon' }); K.register({ cards: [c] }); const i = K.inst(c.id); G.deck.push(i); out.push({ t: 'card', card: i, text: 'They tell you something on the way.' }); }

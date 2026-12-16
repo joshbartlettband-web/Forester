@@ -6,7 +6,7 @@ const K = globalThis.SITTING, H = globalThis.HGEN, WR = globalThis.HWANDER_RULES
 WR.setBiomes(require('../../prototypes/sitting/wander/biomes.json'));
 /* the Wander between sittings: WANDER=off|cautious|balanced|greedy (default balanced) */
 const STYLE = process.env.WANDER || 'balanced';
-const WS = { hurt: 0, cards: 0, n: 0, storms: 0, nights: 0 };
+const WS = { hurt: 0, cards: 0, n: 0, storms: 0, nights: 0, beds: 0, bought: 0 };
 function wander(G) {
   if (STYLE === 'off') return;
   const reg = H.regionAt(G.walk.i); if (!reg.wander) return;
@@ -17,14 +17,16 @@ function wander(G) {
   const shelter = rest.find(s => s.kind === 'shelter');
   const face = h => WR.act(G, W, h, (cautious || W.day >= 3) ? 0 : 1);
   face(hz[0]);                                                 // one hazard lies on the way
-  if (knows && shelter) { WR.act(G, W, shelter, 0); }   // a storm in view: get under cover first
+  if (knows && shelter) { const bed = G.standing <= 6 && G.purse >= K.PRICE.bed; WR.act(G, W, shelter, bed ? 1 : 0); if (bed) WS.beds++; }   // a storm in view: get under cover first
   let stops = 0;
   for (const s of rest) {
     if (G.over) break;
     const stopAt = greedy ? 0 : cautious ? 2 : 1;
     if (W.day <= stopAt) break;
-    if (s.kind === 'shelter') { if (knows && !W.gotStorm) WR.act(G, W, s, 0); continue; }
+    const low = G.standing <= (cautious ? 6 : 5) && G.purse >= K.PRICE.bed;      // the purse: a bed when standing runs low
+    if (s.kind === 'shelter') { if (low) { WR.act(G, W, s, 1); WS.beds++; } else if (knows && !W.gotStorm) WR.act(G, W, s, 0); continue; }
     let choice = 0;
+    if (s.kind === 'person' && G.purse >= K.PRICE.story + (greedy ? 0 : cautious ? 300 : 150)) { choice = 1; WS.bought++; }
     if (s.kind === 'find' && s.find.risk) choice = (greedy || (!cautious && G.standing >= 7)) ? 0 : 1;
     if (s.kind === 'minigame' && cautious) choice = 1;
     const res = WR.act(G, W, s, choice, G.r());
@@ -90,5 +92,5 @@ finals.sort((a, b) => a - b);
 console.log(`runs ${runs}, struck ${(100 * struck / runs).toFixed(0)}%, sittings ${sittings}, drift per sitting ${(drift / sittings).toFixed(2)}, heard-of-you ${(100 * heard / sittings).toFixed(0)}%`);
 for (const k of Object.keys(byStop).sort()) { const s = byStop[k]; console.log(`${k.padEnd(16)} threshold ${String(s.thr).padStart(4)}  won ${(100 * s.won / s.n).toFixed(0).padStart(3)}%  (${s.n})`); }
 console.log('final score: p10', finals[Math.floor(runs * .1)], 'median', finals[runs >> 1], 'p90', finals[Math.floor(runs * .9)]);
-if (STYLE !== 'off') console.log(`wander (${STYLE}): ${WS.n} walked, standing lost ${(WS.hurt / WS.n).toFixed(2)} each, cards ${(WS.cards / WS.n).toFixed(2)} each, caught by storms ${(100 * WS.storms / WS.n).toFixed(0)}%, out after dark ${(100 * WS.nights / WS.n).toFixed(0)}%`);
+if (STYLE !== 'off') console.log(`wander (${STYLE}): ${WS.n} walked, standing lost ${(WS.hurt / WS.n).toFixed(2)} each, cards ${(WS.cards / WS.n).toFixed(2)} each, caught by storms ${(100 * WS.storms / WS.n).toFixed(0)}%, out after dark ${(100 * WS.nights / WS.n).toFixed(0)}%, beds ${(WS.beds / runs).toFixed(2)} a run, stories bought ${(WS.bought / runs).toFixed(2)} a run`);
 console.log('ranks', ranks); console.log('became', became); console.log('offers', found);

@@ -468,7 +468,7 @@ function threshold(node) {
 /* ---------------- a run ---------------- */
 function newRun(seed = Date.now()) {
   const r = rng(seed);
-  const G = { seed, r, standing: START_STANDING, score: 0, filed: 0, deck: START.map(id => inst(id)), given: [], history: [], keeps: [], over: false, map: makeMap(r), at: null, visited: [] };
+  const G = { seed, r, standing: START_STANDING, score: 0, purse: 0, filed: 0, deck: START.map(id => inst(id)), given: [], history: [], keeps: [], over: false, map: makeMap(r), at: null, visited: [] };
   return G;
 }
 function reachable(G) { return G.at ? nodeById(G, G.at).next.map(id => nodeById(G, id)) : [G.map[0][0]]; }
@@ -584,9 +584,9 @@ function endTurn(G) {
 }
 function finishSitting(G, out = {}) {
   const S = G.S; if (!S.result) S.result = S.cred >= S.threshold ? 'won' : 'lost';
-  /* win-more guard: credibility past the threshold counts half toward your score */
+  /* win-more guard: cred past the threshold counts half. What you earn goes into your purse, to spend or keep */
   S.scored = S.result === 'won' ? S.threshold + Math.floor((S.cred - S.threshold) / 2) : S.cred;
-  G.score += S.scored;
+  G.purse += S.scored;
   if (S.result === 'lost') { G.standing -= 3; if (G.standing <= 0) { G.over = true; G.struck = true; } }
   G.history.push({ teller: S.T.id, kind: S.node.kind, cred: S.cred, threshold: S.threshold, result: S.result, day: Math.min(S.day, DAYS) });
   const told = new Set(); for (const l of S.log) if (l.t === 'tell') for (const c of l.cards) told.add(c.uid);
@@ -660,9 +660,14 @@ function arch(G, choice, card) {
   if (choice === 'retell' && card) { card.v += 1; card.retellings = (card.retellings || 0) + 1; }
 }
 /* the courthouse: file up to two stories into the record (they leave your deck for good) */
+/* The purse: cred you win in sittings, to spend or keep. What's left at the end counts toward your score,
+   so every purchase is a choice between staying alive now and the record later.
+   PRICE.file: the clerk's fee per story filed. PRICE.story / PRICE.bed: spent on the Wander (wander-rules.js). */
+const PRICE = { file: 20, story: 60, bed: 60 };
+function spend(G, n) { if (G.purse < n) return false; G.purse -= n; return true; }
 const fileValue = c => c.w * c.v * 6;
 function canFile(G, c) { return !c.holdout && G.deck.length > 8; }
-function file(G, cards) { let pts = 0; for (const c of cards) { if (!canFile(G, c)) continue; pts += fileValue(c); G.deck = G.deck.filter(d => d.uid !== c.uid); G.filed++; } G.score += pts; return pts; }
+function file(G, cards) { let pts = 0; for (const c of cards) { if (!canFile(G, c) || !spend(G, PRICE.file)) continue; pts += fileValue(c); G.deck = G.deck.filter(d => d.uid !== c.uid); G.filed++; } G.score += pts; return pts; }
 /* the road */
 function roadChoose(G, ev, choice) {
   const out = { text: [] };
@@ -674,9 +679,9 @@ function roadChoose(G, ev, choice) {
   if (G.standing <= 0) { G.over = true; G.struck = true; }
   return out;
 }
-function finalScore(G) { return G.score + Math.max(0, G.standing) * 20; }
+function finalScore(G) { return G.score + (G.purse || 0) + Math.max(0, G.standing) * 20; }
 function rank(G) { const s = finalScore(G); let r = RANKS[0][1]; for (const [n, name] of (G.walk ? RANKS_WALK : RANKS)) if (s >= n) r = name; return G.struck ? 'Struck from the record' : r; }
 
 root.SITTING = { BUDGET, EVMULT, strength, deckAverage, draftValue, CARDS, CARD, START, PLACE, TELLERS, TELLER, KEEPS, ROAD, ENDINGS, DAYS, TRUST, HAND, MAX_TELL, START_STANDING, MAX_STANDING, COLS, RANKS, RANKS_WALK,
-  rng, newRun, price, register, inst, weather, reachable, goTo, nodeById, threshold, startSitting, evaluate, canTell, costOf, tell, endTurn, finishSitting, offers, trade, keepOffer, takeKeep, arch, fileValue, canFile, file, roadChoose, finalScore, rank, tagOf };
+  rng, newRun, price, register, inst, weather, reachable, goTo, nodeById, threshold, startSitting, evaluate, canTell, costOf, tell, endTurn, finishSitting, offers, trade, keepOffer, takeKeep, arch, PRICE, spend, fileValue, canFile, file, roadChoose, finalScore, rank, tagOf };
 })(typeof window !== 'undefined' ? window : globalThis);
