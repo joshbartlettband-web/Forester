@@ -1,8 +1,39 @@
 // Bot playtester for the generated Survey: `node tools/playtest/walk-bot.js [runs]`
 // Same play as sitting-bot.js, but on the generated walk: at each fork it prefers a sitting when standing is
 // healthy and an arch or the road when it isn't. Reports win rates by stop, drift, and what the collector became.
-for (const f of ['game.js', 'history.js', 'gen.js']) require('../../prototypes/sitting/' + f);
-const K = globalThis.SITTING, H = globalThis.HGEN;
+for (const f of ['game.js', 'history.js', 'gen.js', 'wander-rules.js']) require('../../prototypes/sitting/' + f);
+const K = globalThis.SITTING, H = globalThis.HGEN, WR = globalThis.HWANDER_RULES;
+WR.setBiomes(require('../../prototypes/sitting/wander/biomes.json'));
+/* the Wander between sittings: WANDER=off|cautious|balanced|greedy (default balanced) */
+const STYLE = process.env.WANDER || 'balanced';
+const WS = { hurt: 0, cards: 0, n: 0, storms: 0, nights: 0 };
+function wander(G) {
+  if (STYLE === 'off') return;
+  const reg = H.regionAt(G.walk.i); if (!reg.wander) return;
+  const W = WR.start(G, reg.wander, H.forks(G)[0]); WS.n++;
+  const knows = !!W.storm;                                     // the player can see weather coming in the sky
+  const greedy = STYLE === 'greedy', cautious = STYLE === 'cautious';
+  const hz = W.slots.filter(s => s.kind === 'hazard'), rest = W.slots.filter(s => !['spawn', 'hazard'].includes(s.kind)).sort(() => G.r() - .5);
+  const shelter = rest.find(s => s.kind === 'shelter');
+  const face = h => WR.act(G, W, h, (cautious || W.day >= 3) ? 0 : 1);
+  face(hz[0]);                                                 // one hazard lies on the way
+  if (knows && shelter) { WR.act(G, W, shelter, 0); }   // a storm in view: get under cover first
+  let stops = 0;
+  for (const s of rest) {
+    if (G.over) break;
+    const stopAt = greedy ? 0 : cautious ? 2 : 1;
+    if (W.day <= stopAt) break;
+    if (s.kind === 'shelter') { if (knows && !W.gotStorm) WR.act(G, W, s, 0); continue; }
+    let choice = 0;
+    if (s.kind === 'find' && s.find.risk) choice = (greedy || (!cautious && G.standing >= 7)) ? 0 : 1;
+    if (s.kind === 'minigame' && cautious) choice = 1;
+    const res = WR.act(G, W, s, choice, G.r());
+    for (const o of res) { if (o.t === 'card') WS.cards++; if (o.t === 'storm') WS.storms++; }
+    if (++stops === 2 && hz[1] && !cautious) face(hz[1]);     // going further afield means the second hazard too
+  }
+  if (W.night) WS.nights++;
+  WR.leave(G, W); WS.hurt += W.hurt;
+}
 const runs = +process.argv[2] || 400;
 function combos(h) { const o = []; for (let i = 0; i < h.length; i++) { o.push([h[i]]); for (let j = i + 1; j < h.length; j++) { o.push([h[i], h[j]]); for (let k = j + 1; k < h.length; k++) o.push([h[i], h[j], h[k]]); } } return o; }
 function playTurn(G) {
@@ -24,8 +55,9 @@ let drift = 0, heard = 0, sittings = 0, struck = 0, finals = [], ranks = {}, bec
 const byStop = {};
 let past = [];
 for (let n = 0; n < runs; n++) {
-  const G = H.newRun(9000 + n, past.slice(-6));
+  const G = H.newRun(9000 + n, past.slice(-6)); G.wander = STYLE !== 'off';
   while (!G.over) {
+    wander(G); if (G.over) break;
     const opts = H.forks(G);
     const pref = nd => nd.kind === 'bridge' ? 0 : G.standing >= 7 ? ({ sitting: 1, holdout: G.standing >= 9 ? 0 : 3, courthouse: 2, road: 4, arch: 5 })[nd.kind] : ({ arch: 1, road: 2, courthouse: 3, sitting: 4, holdout: 6 })[nd.kind];
     const node = [...opts].sort((a, b) => pref(a) - pref(b))[0];
@@ -58,4 +90,5 @@ finals.sort((a, b) => a - b);
 console.log(`runs ${runs}, struck ${(100 * struck / runs).toFixed(0)}%, sittings ${sittings}, drift per sitting ${(drift / sittings).toFixed(2)}, heard-of-you ${(100 * heard / sittings).toFixed(0)}%`);
 for (const k of Object.keys(byStop).sort()) { const s = byStop[k]; console.log(`${k.padEnd(16)} threshold ${String(s.thr).padStart(4)}  won ${(100 * s.won / s.n).toFixed(0).padStart(3)}%  (${s.n})`); }
 console.log('final score: p10', finals[Math.floor(runs * .1)], 'median', finals[runs >> 1], 'p90', finals[Math.floor(runs * .9)]);
+if (STYLE !== 'off') console.log(`wander (${STYLE}): ${WS.n} walked, standing lost ${(WS.hurt / WS.n).toFixed(2)} each, cards ${(WS.cards / WS.n).toFixed(2)} each, caught by storms ${(100 * WS.storms / WS.n).toFixed(0)}%, out after dark ${(100 * WS.nights / WS.n).toFixed(0)}%`);
 console.log('ranks', ranks); console.log('became', became); console.log('offers', found);

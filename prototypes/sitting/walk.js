@@ -196,5 +196,5 @@ async function mount(cv, opt, onPick) {
     destroy() { alive = false; ro.disconnect(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); renderer.dispose(); renderer.forceContextLoss(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); Object.values(tex).forEach(p => p.then(t => t && t.dispose())); },
   };
 }
-root.HWALK = { mount };
+root.HWALK = { mount, INKS, FRAG, paperCanvas, toothCanvas, rng };
 })(typeof window !== 'undefined' ? window : globalThis);

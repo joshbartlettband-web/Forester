@@ -3695,15 +3695,15 @@
   },
   "bearpaw": {
    "name": "Bear’s Paw",
-   "text": "Unanswered doubts cost credibility, never standing."
+   "text": "Unanswered doubts cost cred, never standing."
   },
   "lonestar": {
    "name": "Lone Star",
-   "text": "Rare stories cost 1 less trust."
+   "text": "Rare stories cost 1 less reputation."
   },
   "churndash": {
    "name": "Churn Dash",
-   "text": "+1 trust on the first day of every sitting."
+   "text": "+1 reputation on the first day of every sitting."
   },
   "dresden": {
    "name": "Dresden Plate",

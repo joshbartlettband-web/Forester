@@ -1,0 +1,151 @@
+{
+  "_about": "The Wander's biomes: real Nebraska landscapes. Read by tools/blender/halsey_build.py (terrain, scatter, slots) and by the game (wander-rules.js: what fills the slots, what can go wrong). Facts are sourced; see docs/wander.md. dem = an approximate spot for real elevation (tools/blender/fetch_dem.py). size = the patch in meters.",
+  "slots": { "person": 1, "find": 3, "landmark": 1, "hazard": 2, "minigame": 1, "shelter": 1, "exit": 3 },
+  "biomes": {
+    "forest": {
+      "name": "The planted forest", "ecoregion": "Sandhills", "route": true,
+      "dem": { "lat": 41.86, "lon": -100.33, "km": 0.8 }, "size": 220, "relief": 1.5,
+      "terrain": { "style": "rolling", "amp": 6, "scale": 0.012 },
+      "scatter": [ { "kit": "pine", "density": 0.012, "rows": 3.4, "min_path": 6 }, { "kit": "cedar", "density": 0.002, "min_path": 8 }, { "kit": "tuft", "density": 0.048, "min_path": 2.5 } ],
+      "landmarks": [ "lookout", "nursery-shed" ],
+      "finds": [
+        { "id": "seedling-tag", "title": "A seedling tag on a wire", "theme": "Work", "fact": "The forest near Halsey was planted by hand from 1902, from seedlings grown at the Bessey Nursery, which still grows trees.", "src": "History Nebraska; USDA Forest Service" },
+        { "id": "cedar-front", "title": "Cedars marching out of the rows", "theme": "Strange", "fact": "Eastern redcedar spreads into grassland wherever fire is kept out; ranchers call it the green glacier.", "src": "Nebraska Game and Parks" },
+        { "id": "rows-count", "title": "A row you can see to the end of", "theme": "Work", "fact": "About 25,000 acres of the Nebraska National Forest near Halsey were planted by hand.", "src": "History Nebraska" },
+        { "id": "cellar", "title": "A cellar door in the needles", "theme": "Strange", "risk": "It opens onto stairs going down. Something below is breathing.", "fact": "", "src": "" }
+      ],
+      "hazards": [ { "id": "fire", "title": "Smoke over the rows", "text": "Dry needles and a west wind." }, { "id": "lost", "title": "Every row looks the same", "text": "You can walk an hour and come back to your own footprints." } ],
+      "minigame": "firewatch", "storm": { "chance": 0.3, "kind": "thunderstorm" }
+    },
+    "sandhills": {
+      "name": "The Sandhills", "ecoregion": "Sandhills", "route": true,
+      "dem": { "lat": 41.98, "lon": -100.58, "km": 1.2 }, "size": 260, "relief": 1,
+      "terrain": { "style": "dunes", "amp": 18, "scale": 0.009 },
+      "scatter": [ { "kit": "tuft", "density": 0.064, "min_path": 2.5 }, { "kit": "yucca", "density": 0.01, "min_path": 3 }, { "kit": "cedar", "density": 0.0008, "min_path": 10 } ],
+      "landmarks": [ "windmill", "stock-tank" ],
+      "finds": [
+        { "id": "penstemon", "title": "Blue flowers in a blowout", "theme": "Animals", "fact": "Blowout penstemon grows only where the wind keeps sand moving. It is Nebraska's only federally endangered plant.", "src": "U.S. Fish and Wildlife Service; Nebraska Game and Parks" },
+        { "id": "aquifer", "title": "A lake where no stream runs in", "theme": "Water", "fact": "Sandhills lakes are the High Plains Aquifer showing at the surface; about two-thirds of the aquifer's water lies under the Sandhills.", "src": "University of Nebraska, Center for Great Plains Studies" },
+        { "id": "rattle", "title": "A dry buzz by a prairie dog hole", "theme": "Animals", "risk": "Something under the grass is warning you. You could reach past it.", "fact": "Prairie rattlesnakes, the Sandhills' only venomous snake, den and give birth in prairie dog towns.", "src": "Herpetology of Nebraska (UNL)" },
+        { "id": "windmill-tail", "title": "A windmill tail with a name painted on it", "theme": "Kin", "fact": "", "src": "" },
+        { "id": "arrowhead-dune", "title": "Something the wind uncovered", "theme": "Strange", "risk": "The blowout is still moving. The sand under you shifts.", "fact": "", "src": "" }
+      ],
+      "hazards": [ { "id": "blowout", "title": "The blowout's lip", "text": "Sand slides from under your feet into the bowl." }, { "id": "lost", "title": "Every dune looks the same", "text": "The windmill you walked toward is behind you now." } ],
+      "minigame": "readwind", "storm": { "chance": 0.4, "kind": "hail" }
+    },
+    "loup": {
+      "name": "The Loup valleys", "ecoregion": "Mixedgrass prairie", "route": true,
+      "dem": { "lat": 41.78, "lon": -99.13, "km": 1.0 }, "size": 240, "relief": 1,
+      "terrain": { "style": "valley", "amp": 10, "scale": 0.01, "river": true },
+      "scatter": [ { "kit": "cottonwood", "density": 0.004, "near_water": 30 }, { "kit": "tuft", "density": 0.048, "min_path": 2.5 }, { "kit": "cedar", "density": 0.001, "min_path": 8 } ],
+      "landmarks": [ "earthlodge-ring", "windmill" ],
+      "finds": [
+        { "id": "lodge-ring", "title": "A ring in the grass on the terrace", "theme": "Kin", "fact": "Pawnee bands lived for centuries in villages of earth lodges along the Loup, until their removal in 1874 and 1875.", "src": "History Nebraska; Oklahoma Historical Society", "nation": "Pawnee" },
+        { "id": "landing-post", "title": "A landing post forty feet from the water", "theme": "Water", "fact": "", "src": "" },
+        { "id": "ice-shelf", "title": "Shelf ice along the bank", "theme": "Weather", "risk": "It holds. Mostly.", "fact": "", "src": "" },
+        { "id": "heron", "title": "A heron that doesn't fly", "theme": "Animals", "fact": "", "src": "" }
+      ],
+      "hazards": [ { "id": "channel", "title": "The channel moved", "text": "Where the ford was yesterday the water is chest deep." }, { "id": "fog", "title": "River fog", "text": "You can hear the water and not see it." } ],
+      "minigame": "cranecount", "storm": { "chance": 0.3, "kind": "fog" }
+    },
+    "platte": {
+      "name": "The Platte", "ecoregion": "Mixedgrass prairie", "route": true,
+      "dem": { "lat": 40.67, "lon": -98.88, "km": 1.2 }, "size": 260, "relief": 1,
+      "terrain": { "style": "braided", "amp": 2.5, "scale": 0.02, "river": true },
+      "scatter": [ { "kit": "cottonwood", "density": 0.003, "near_water": 40 }, { "kit": "tuft", "density": 0.056, "min_path": 2.5 }, { "kit": "crane", "density": 0.02, "on_sandbar": true } ],
+      "landmarks": [ "blind", "bridge-pier" ],
+      "finds": [
+        { "id": "cranes", "title": "The sandbars, gray with cranes", "theme": "Animals", "fact": "Each spring roughly 80 percent of the world's sandhill cranes stop on the central Platte, a half million or more at once.", "src": "Crane Trust; Audubon" },
+        { "id": "braids", "title": "A river a mile wide and a foot deep", "theme": "Water", "fact": "The Platte runs in many shallow braided channels around sandbars, the roosting places the cranes need.", "src": "Crane Trust" },
+        { "id": "deep-hole", "title": "Dark water between two bars", "theme": "Water", "risk": "The bottom drops off. You can't tell how far.", "fact": "", "src": "" },
+        { "id": "feather", "title": "A crane feather in the mud", "theme": "Animals", "fact": "", "src": "" }
+      ],
+      "hazards": [ { "id": "sand", "title": "Soft sand at the edge", "text": "It holds your boot and won't give it back." }, { "id": "blizzard", "title": "March sky", "text": "Spring here can turn to a blizzard in an hour." } ],
+      "minigame": "cranecount", "storm": { "chance": 0.4, "kind": "blizzard" }
+    },
+    "pivots": {
+      "name": "The farm country", "ecoregion": "Tallgrass and mixedgrass prairie", "route": true,
+      "dem": { "lat": 40.87, "lon": -97.60, "km": 1.4 }, "size": 260, "relief": 1,
+      "terrain": { "style": "flat", "amp": 2, "scale": 0.006 },
+      "scatter": [ { "kit": "tuft", "density": 0.032, "min_path": 2.5 }, { "kit": "shelterbelt", "density": 0.0, "lines": 2 } ],
+      "landmarks": [ "pivot", "elevator" ],
+      "finds": [
+        { "id": "pivot-plate", "title": "A maker's plate on a pivot tower", "theme": "Work", "fact": "Center-pivot irrigation, patented in 1952, was licensed to a Nebraska maker in 1954; its circles now cover the state.", "src": "Nebraska Hall of Agricultural Achievement" },
+        { "id": "shelterbelt", "title": "A shelterbelt planted in a straight line", "theme": "Work", "fact": "", "src": "" },
+        { "id": "elevator-ledger", "title": "A ledger left in the scale house", "theme": "Kin", "fact": "", "src": "" },
+        { "id": "silo-lid", "title": "A fenced square with a concrete lid", "theme": "Strange", "risk": "The fence hums.", "fact": "More than eighty Minuteman launch facilities sit in the western Nebraska panhandle.", "src": "U.S. Air Force; Nebraska Public Media" }
+      ],
+      "hazards": [ { "id": "hail", "title": "Green sky in the west", "text": "Hail that flattens a field in ten minutes." }, { "id": "tornado", "title": "The wind stops", "text": "Everything goes quiet and the sky turns the color of a bottle." } ],
+      "minigame": "walkpivot", "storm": { "chance": 0.45, "kind": "hail" }
+    },
+    "bluffs": {
+      "name": "The Missouri bluffs", "ecoregion": "Tallgrass prairie", "route": true,
+      "dem": { "lat": 42.60, "lon": -96.71, "km": 1.0 }, "size": 240, "relief": 1,
+      "terrain": { "style": "bluffs", "amp": 28, "scale": 0.011, "river": true },
+      "scatter": [ { "kit": "oak", "density": 0.0035, "min_path": 4, "slope_max": 0.7 }, { "kit": "tuft", "density": 0.032, "min_path": 2.5 } ],
+      "landmarks": [ "old-oak", "overlook" ],
+      "finds": [
+        { "id": "old-oak", "title": "A bur oak older than the state", "theme": "Kin", "fact": "The bluff woods at Ponca State Park are mostly bur oak; one tree is more than 350 years old.", "src": "Nebraska Game and Parks; Audubon Great Plains" },
+        { "id": "eastern-woods", "title": "Woods that belong further east", "theme": "Weather", "fact": "Bur oak, basswood and green ash on the Missouri bluffs are eastern deciduous forest, uncommon on the Great Plains because of the moisture it needs.", "src": "History Nebraska marker" },
+        { "id": "loess-edge", "title": "The edge of the loess bluff", "theme": "Strange", "risk": "The ground here is fine as flour and it gives way.", "fact": "", "src": "" },
+        { "id": "steamboat-ring", "title": "An iron ring in a cottonwood stump", "theme": "Leaving", "fact": "", "src": "" }
+      ],
+      "hazards": [ { "id": "ice", "title": "Ice on the bluff path", "text": "One step and you're halfway down." }, { "id": "night", "title": "The woods get dark early", "text": "Under the oaks the sun goes an hour before it sets." } ],
+      "minigame": "listening", "storm": { "chance": 0.3, "kind": "ice storm" }
+    },
+    "pineridge": {
+      "name": "The Pine Ridge", "ecoregion": "Shortgrass prairie", "route": false,
+      "dem": { "lat": 42.70, "lon": -103.00, "km": 1.2 }, "size": 240, "relief": 1.3,
+      "terrain": { "style": "escarpment", "amp": 40, "scale": 0.01 },
+      "scatter": [ { "kit": "pine", "density": 0.006, "slope_min": 0.2 }, { "kit": "tuft", "density": 0.04, "min_path": 2.5 } ],
+      "landmarks": [ "butte" ],
+      "finds": [ { "id": "escarpment", "title": "Pines on a sandstone wall", "theme": "Weather", "fact": "The Pine Ridge is ponderosa pine on sandstone and siltstone escarpments, more like the Black Hills than the prairie around it.", "src": "EPA ecoregions; Nebraska Game and Parks" } ],
+      "hazards": [ { "id": "cliff", "title": "A drop you didn't see", "text": "" } ], "minigame": "readwind", "storm": { "chance": 0.35, "kind": "thunderstorm" }
+    },
+    "shortgrass": {
+      "name": "The shortgrass and the badlands", "ecoregion": "Shortgrass prairie", "route": false,
+      "dem": { "lat": 42.86, "lon": -103.58, "km": 1.0 }, "size": 240, "relief": 1,
+      "terrain": { "style": "badlands", "amp": 14, "scale": 0.02 },
+      "scatter": [ { "kit": "tuft", "density": 0.024, "min_path": 2.5 } ],
+      "landmarks": [ "toadstool" ],
+      "finds": [ { "id": "owl-town", "title": "Owls standing at the burrows", "theme": "Animals", "fact": "Burrowing owls nest in prairie dog towns and are most numerous in the Panhandle.", "src": "Nebraska Game and Parks" } ],
+      "hazards": [ { "id": "rattle", "title": "The prairie dog town", "text": "" } ], "minigame": "fossil", "storm": { "chance": 0.35, "kind": "dust" }
+    },
+    "niobrara": {
+      "name": "The Niobrara valley", "ecoregion": "Sandhills and mixedgrass", "route": false,
+      "dem": { "lat": 42.89, "lon": -100.31, "km": 1.0 }, "size": 240, "relief": 1,
+      "terrain": { "style": "canyon", "amp": 30, "scale": 0.012, "river": true },
+      "scatter": [ { "kit": "pine", "density": 0.004 }, { "kit": "oak", "density": 0.004, "near_water": 40 }, { "kit": "birch", "density": 0.002, "near_water": 20 } ],
+      "landmarks": [ "falls" ],
+      "finds": [ { "id": "birch", "title": "White birches in a cold side canyon", "theme": "Weather", "fact": "Paper birch on the Niobrara are relicts left since the last ice age, where pine, eastern hardwood and northern forest meet.", "src": "National Park Service; USGS" } ],
+      "hazards": [ { "id": "current", "title": "The current under the canoe", "text": "" } ], "minigame": "float", "storm": { "chance": 0.3, "kind": "thunderstorm" }
+    },
+    "rainwater": {
+      "name": "The Rainwater Basin", "ecoregion": "Mixedgrass prairie", "route": false,
+      "dem": { "lat": 40.50, "lon": -99.20, "km": 1.2 }, "size": 260, "relief": 1,
+      "terrain": { "style": "playa", "amp": 1.5, "scale": 0.01 },
+      "scatter": [ { "kit": "tuft", "density": 0.04, "min_path": 2.5 } ],
+      "landmarks": [ "blind" ],
+      "finds": [ { "id": "playa", "title": "A shallow lake in a cornfield", "theme": "Water", "fact": "The Rainwater Basin is Nebraska's largest playa wetland complex; only about 10 percent of its wetlands remain.", "src": "Nebraska Game and Parks" } ],
+      "hazards": [ { "id": "mud", "title": "Gumbo mud", "text": "" } ], "minigame": "cranecount", "storm": { "chance": 0.35, "kind": "blizzard" }
+    },
+    "loess": {
+      "name": "The Loess Canyons", "ecoregion": "Mixedgrass prairie", "route": false,
+      "dem": { "lat": 40.95, "lon": -100.70, "km": 1.2 }, "size": 240, "relief": 1,
+      "terrain": { "style": "canyon", "amp": 35, "scale": 0.012 },
+      "scatter": [ { "kit": "cedar", "density": 0.01 }, { "kit": "tuft", "density": 0.04, "min_path": 2.5 } ],
+      "landmarks": [ "burnline" ],
+      "finds": [ { "id": "burn", "title": "A black line where the cedars stop", "theme": "Work", "fact": "Landowners in the Loess Canyons formed Nebraska's first prescribed burn association in 2002 and have burned more than 85,000 acres to hold back redcedar.", "src": "Nebraska Game and Parks" } ],
+      "hazards": [ { "id": "fire", "title": "A burn that jumps the line", "text": "" } ], "minigame": "burnline", "storm": { "chance": 0.3, "kind": "thunderstorm" }
+    },
+    "saline": {
+      "name": "The salt marshes at Lincoln", "ecoregion": "Tallgrass prairie", "route": false,
+      "dem": { "lat": 40.90, "lon": -96.70, "km": 1.0 }, "size": 220, "relief": 1,
+      "terrain": { "style": "flat", "amp": 1.5, "scale": 0.01, "river": true },
+      "scatter": [ { "kit": "tuft", "density": 0.056, "min_path": 2.5 } ],
+      "landmarks": [ "saltflat" ],
+      "finds": [ { "id": "tiger-beetle", "title": "A green beetle on the salt flat", "theme": "Animals", "fact": "The Salt Creek tiger beetle lives only in Lincoln's saline wetlands, which have shrunk from about 20,000 acres to a few thousand.", "src": "U.S. Fish and Wildlife Service; City of Lincoln" } ],
+      "hazards": [ { "id": "mud", "title": "Salt mud", "text": "" } ], "minigame": "listening", "storm": { "chance": 0.3, "kind": "thunderstorm" }
+    }
+  }
+}

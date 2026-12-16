@@ -156,12 +156,12 @@ h1{font:400 40px/1 var(--hand);margin:0;color:var(--on);text-shadow:0 3px 0 var(
 
 /* ---------- the card: a glazed rim around a bisque face ----------
    cost, title, art, keyword, rule, voice, score: always in that order */
-.card{--th:#cbbf9f;--th-d:color-mix(in srgb,var(--th) 62%,#000);width:212px;height:340px;position:relative;padding:5px;text-align:left;display:flex;flex-direction:column;
+.card{--th:#cbbf9f;--th-d:color-mix(in srgb,var(--th) 62%,#000);width:212px;height:214px;position:relative;padding:5px;text-align:left;display:flex;flex-direction:column;
   border:var(--k) solid var(--ink);border-radius:14px;background:var(--speck),linear-gradient(color-mix(in srgb,var(--th) 82%,#fff),var(--th));
   box-shadow:0 4px 0 var(--ink),inset 0 -3px 0 var(--th-d),inset 0 2px 0 rgba(255,255,255,.5),6px 12px 0 var(--cast);
   transition:transform .18s var(--pop),box-shadow .18s,filter .2s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .th-Water{--th:#4f86bf}.th-Weather{--th:#8b9ab3}.th-Work{--th:#e0b443}.th-Strange{--th:#9a5c8a}.th-Leaving{--th:#ea8a42}.th-Light{--th:#f3cc4a}.th-Kin{--th:#b8473a}.th-Animals{--th:#86a05a}
-.card .face{position:relative;flex:1 1 auto;min-height:0;display:grid;grid-template-rows:50px 116px auto 1fr auto auto;border:2px solid var(--ink);border-radius:9px;overflow:hidden;background:var(--speck),var(--card)}
+.card .face{position:relative;flex:1 1 auto;min-height:0;display:grid;grid-template-rows:50px auto 1fr auto;border:2px solid var(--ink);border-radius:9px;overflow:hidden;background:var(--speck),var(--card)}
 .card:hover{transform:translateY(-6px)}
 .card[aria-pressed="true"]{transform:translateY(-14px) rotate(-1deg);box-shadow:0 4px 0 var(--ink),0 0 0 4px var(--gold),0 0 26px 8px rgba(243,194,48,.55),10px 24px 0 var(--cast)}
 .card.cant{filter:saturate(.3) brightness(.88)}
@@ -196,7 +196,7 @@ h1{font:400 40px/1 var(--hand);margin:0;color:var(--on);text-shadow:0 3px 0 var(
 .card .v{--f:var(--vivid);--fd:var(--vivid-d)}
 .card .v::before{content:"×";font-size:14px;margin-right:1px}
 .card .cr{font-size:12px;color:var(--muted);text-align:right;line-height:1.15;max-width:100px}
-.card .flag{position:absolute;right:6px;top:56px;z-index:2;background:var(--ink);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.card .flag{position:absolute;right:6px;top:54px;z-index:2;background:var(--ink);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;box-shadow:0 2px 0 rgba(0,0,0,.4)}
 .card.deal{animation:deal .42s var(--pop) backwards}
 @keyframes deal{0%{transform:translateY(60px) rotate(6deg);opacity:0}}
 
@@ -296,7 +296,7 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-cont
   transform-origin:50% 50%;pointer-events:none;z-index:60;display:none;will-change:transform}
 #lens.on{display:block}
 #lens .card{height:auto;min-height:340px;box-shadow:0 5px 0 var(--ink),inset 0 -3px 0 var(--th-d),inset 0 2px 0 rgba(255,255,255,.5),9px 20px 0 rgba(10,6,16,.42),0 22px 46px rgba(10,6,16,.5);animation:bob 2.6s ease-in-out .3s infinite}
-#lens .card .face{min-height:324px}
+#lens .card .face{min-height:324px;grid-template-rows:50px 116px auto 1fr auto auto}
 #lens::backdrop{background:transparent;pointer-events:none;transition:background .2s}
 #lens.dim::backdrop{background:rgba(10,6,16,.46)}
 @keyframes bob{50%{transform:translateY(-3px) rotate(.35deg)}}
@@ -317,11 +317,11 @@ dialog[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden
 #dlgBody{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
 #dlgBody .pg{flex:1 1 auto;min-height:0;max-height:none}
 #dlgBody #takeRow{flex:none}
-.card:has(.filev){height:368px}
+.card:has(.filev){height:242px}
 @media (min-width:761px) and (max-height:1200px){
   dialog .card:not(.full){width:156px;height:208px;padding:4px}
   dialog .card[aria-pressed="true"]{transform:translateY(-6px) rotate(-1deg)}
-  dialog .card:not(.full) .face{grid-template-rows:44px 56px auto 1fr auto}
+  dialog .card:not(.full) .face{grid-template-rows:44px auto 1fr auto}
   dialog .card:not(.full):has(.filev){height:232px}
   dialog .card:not(.full) .ru{line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:0;margin-bottom:2px}
   dialog .card:not(.full) .ft{padding-bottom:6px}
@@ -369,8 +369,11 @@ dialog[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden
   /* the walk: the 3D road fills the screen, the forks sit under it */
   #mapView:not([hidden]){display:flex!important;flex-direction:column;flex:1;min-height:0;gap:8px}
   .walkbox{flex:1;min-height:0;height:auto;margin:0 6px}
+  .walkbox.portrait{aspect-ratio:auto}
+  .me .long-me{display:none}.forks .fork{min-height:0;padding:6px 8px}.forks .fork .seen{font-size:17px}.forks .fork .k{display:none}.forks .fork .n{width:28px;height:28px;font-size:15px}
   .forks{margin:0 6px 10px}.fork{min-height:64px;padding:8px 10px}.fork .seen{font-size:19px}
-  .me{max-width:62%;font-size:12px;padding:6px 8px}.me .nm{font-size:19px}
+  .me{max-width:52%;font-size:12px;padding:6px 8px}.me .nm{font-size:19px}
+  .stop{max-width:42%;font-size:11px;padding:4px 7px;text-align:right}
   /* the old map (kept for the map game in git history) */
   #mapView:not([hidden]){display:flex!important;flex-direction:column;flex:1;min-height:0;gap:0}
   #mapView .view-h,#mapView .legend{display:none}
@@ -440,9 +443,9 @@ dialog[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden
   #hand>.card:active{transform:translateY(-12px)}
   .card[data-uid]{touch-action:none}
   /* the small card: cost, title, art, event, Weight × Vivid, all on the left edge so a fanned hand still reads */
-  .card:not(.full){width:104px;height:160px;padding:3px;border-radius:10px;box-shadow:0 3px 0 var(--ink),inset 0 -2px 0 var(--th-d),inset 0 2px 0 rgba(255,255,255,.5),3px 7px 0 var(--cast)}
-  .card:not(.full) .face{grid-template-rows:40px 50px auto 1fr auto;border-width:1.5px;border-radius:7px}
-  .card:not(.full):has(.filev){height:186px}
+  .card:not(.full){width:104px;height:116px;padding:3px;border-radius:10px;box-shadow:0 3px 0 var(--ink),inset 0 -2px 0 var(--th-d),inset 0 2px 0 rgba(255,255,255,.5),3px 7px 0 var(--cast)}
+  .card:not(.full) .face{grid-template-rows:40px auto 1fr auto;border-width:1.5px;border-radius:7px}
+  .card:not(.full):has(.filev){height:142px}
   .card:not(.full) .hd{padding:4px 4px 3px 19px;gap:4px;align-items:flex-start;border-bottom-width:1.5px}
   .card:not(.full) .cost{width:27px;height:27px;font-size:15px;left:-8px;top:-8px;border-width:2.5px;box-shadow:0 2px 0 var(--ink),inset 0 2px 0 rgba(255,255,255,.45)}
   .card:not(.full) .ti{font-size:14.5px;line-height:1}
@@ -515,6 +518,24 @@ dialog .readout.on{transform:translate(-50%,0)}
 .stop{position:absolute;right:10px;top:10px;background:var(--ink);color:#f3ecdc;border-radius:8px;padding:5px 9px;font:600 13px/1.2 var(--ui,system-ui)}
 .skipwalk{position:absolute;right:10px;bottom:10px;font:600 13px/1 var(--ui,system-ui);background:rgba(243,236,220,.9);border:2px solid var(--ink);border-radius:8px;padding:7px 10px;cursor:pointer}
 .forks{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
+/* the Wander: portrait, always */
+@media (min-width:761px){.walkbox.portrait{aspect-ratio:9/16;height:min(80vh,780px);width:auto;max-width:100%;margin:0 auto}}
+.whud{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}
+.wday{display:flex;gap:4px;align-items:center;background:rgba(31,27,46,.82);color:#f3ecdc;border-radius:10px;padding:6px 9px;font:600 13px/1 var(--ui,system-ui)}
+.wday i{width:16px;height:16px;border-radius:50%;background:#f2c35a;box-shadow:0 0 0 2px #1f1b2e inset}.wday i.off{background:transparent;box-shadow:0 0 0 2px #f3ecdc55 inset}.wday.night i{background:#c9d4f2}
+.wsky{max-width:60%;background:rgba(31,27,46,.82);color:#f3ecdc;border-radius:10px;padding:6px 9px;font:400 17px/1.05 var(--hand,cursive)}.wsky:empty{display:none}.wsky.near{background:#9c3a2c}
+.pin.slot{width:38px;height:38px;background:#f3ecdc;cursor:pointer}.pin.slot img{width:24px;height:24px}.pin.slot.k-hazard{background:#e8c0b4}.pin.slot.k-exit{background:var(--cobalt);color:#fff}
+.wsheet{position:absolute;left:8px;right:8px;bottom:8px;background:#f3ecdc;border:3px solid var(--ink);border-radius:14px;box-shadow:0 6px 0 var(--ink);padding:12px 14px;display:grid;gap:8px;z-index:3}
+.wsheet h3{margin:0;font:400 25px/1.05 var(--hand,cursive)}.wsheet p{margin:0;font:500 15px/1.3 var(--ui,system-ui)}.wsheet .cost{font:600 12px/1.2 var(--ui,system-ui);color:#6a5d4e;text-transform:uppercase;letter-spacing:.04em}
+.wsheet .row{display:flex;gap:8px;flex-wrap:wrap}.wsheet .out{font:400 19px/1.15 var(--hand,cursive)}.wsheet .out.bad{color:#9c3a2c}.wsheet .out.good{color:#2f6b3a}
+.wsheet .card{margin:0 auto;transform:scale(.9)}
+.mg{position:absolute;inset:0;z-index:4;background:#f0e8d6;display:grid;grid-template-rows:auto 1fr auto;padding:14px;gap:10px}
+.mg h3{margin:0;font:400 26px/1 var(--hand,cursive)}.mg .field{position:relative;border:3px solid var(--ink);border-radius:10px;overflow:hidden;background:#e4dccb}
+.mg .field img{position:absolute;width:30px;transition:transform 1.2s ease-in,opacity 1.2s}.mg .field.lift img{transform:translateY(-500px) rotate(-12deg);opacity:0}
+.mg input[type=range]{width:100%}.mg .est{font:700 28px/1 var(--hand,cursive);text-align:center}
+#walk3d.peel{transform-origin:50% 0;animation:peel .6s cubic-bezier(.5,0,.75,0) forwards}#walk3d.unpeel{transform-origin:50% 0;animation:peel .5s cubic-bezier(.25,1,.5,1) reverse}
+@keyframes peel{from{transform:perspective(900px) rotateX(0)}to{transform:perspective(900px) rotateX(-92deg)}}
+@media (prefers-reduced-motion:reduce){#walk3d.peel,#walk3d.unpeel{animation:none}}
 .fork{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;text-align:left;background:#f3ecdc;border:3px solid var(--ink);border-radius:12px;padding:12px 14px;box-shadow:0 5px 0 var(--ink);cursor:pointer;color:var(--ink)}
 .fork:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--ink)}.fork:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
 .fork .n{grid-row:span 2;width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font:700 17px/1 var(--hand,cursive)}
@@ -540,7 +561,9 @@ dialog .readout.on{transform:translate(-50%,0)}
 
   <section id="mapView" aria-label="The road east" style="display:grid;gap:10px">
     <div class="walkbox" id="walkbox"><canvas id="walk3d" aria-label="The road east, printed in ink. Drag to look around."></canvas><div class="pins" id="pins" aria-hidden="true"></div>
-      <div class="me" id="me" aria-live="polite"></div><div class="stop" id="stopNo"></div><button type="button" class="skipwalk" id="skipWalk">Skip ahead</button></div>
+      <div class="me" id="me" aria-live="polite"></div><div class="stop" id="stopNo"></div><button type="button" class="skipwalk" id="skipWalk">Skip ahead</button>
+      <div class="whud" id="whud" hidden><span class="wday" id="wday"></span><span class="wsky" id="wsky"></span></div>
+      <div class="wsheet" id="wsheet" hidden></div><div class="mg" id="mg" hidden></div></div>
     <div class="forks" id="forks" role="group" aria-label="Where the road goes"></div>
   </section>
 
@@ -556,12 +579,12 @@ dialog .readout.on{transform:translate(-50%,0)}
     <div class="intent" id="intent" aria-live="polite"></div>
   </section>
   <section class="meter" aria-label="Credibility">
-    <div class="row"><span>Credibility with <span id="tfirst"></span></span><span><span class="num" id="cred">0</span> / <b id="thr"></b> <span id="warmTag"></span></span></div>
-    <div class="bar" id="bar"><b id="barFill" style="width:0"></b><span class="half" title="Halfway: they open up (+1 trust a day)"></span></div>
+    <div class="row"><span>Cred with <span id="tfirst"></span></span><span><span class="num" id="cred">0</span> / <b id="thr"></b> <span id="warmTag"></span></span></div>
+    <div class="bar" id="bar"><b id="barFill" style="width:0"></b><span class="half" title="Halfway: they open up (+1 reputation a day)"></span></div>
   </section>
   <section class="play" aria-label="Your telling">
     <div class="telling">
-      <div class="day"><span id="dayNo"></span><span>Trust <span class="trustpips" id="trustPips"></span></span><span id="heldNote"></span></div>
+      <div class="day"><span id="dayNo"></span><span><span class="long">Reputation</span><span class="ph-only">Rep</span> <span class="trustpips" id="trustPips"></span></span><span id="heldNote"></span></div>
       <div class="slots" id="slots"></div>
       <div class="calc" id="calc"></div>
       <div class="parts" id="parts"></div>
@@ -574,7 +597,7 @@ dialog .readout.on{transform:translate(-50%,0)}
   <p class="note" id="note"></p>
   <section class="handsec" aria-label="Your hand"><canvas id="pollen" aria-hidden="true"></canvas><div class="handwrap"><div class="hand" id="hand"></div></div></section>
   </div>
-  <div class="foot"><canvas id="pileIcon" width="52" height="52" aria-hidden="true"></canvas><span id="pileInfo"></span><button type="button" id="deckBtn">See your whole deck</button><button type="button" id="howBtn">How it works</button><button type="button" id="creditsBtn">Image credits</button><button type="button" id="recBtn"></button><button type="button" id="newBtn">Start a new run</button><a href="editor.html" target="_blank" rel="noopener">Card editor</a></div>
+  <div class="foot"><canvas id="pileIcon" width="52" height="52" aria-hidden="true"></canvas><span id="pileInfo"></span><button type="button" id="deckBtn">See your whole deck</button><button type="button" id="guideBtn">Field Guide</button><button type="button" id="howBtn">How it works</button><button type="button" id="creditsBtn">Image credits</button><button type="button" id="recBtn"></button><button type="button" id="newBtn">Start a new run</button><a href="editor.html" target="_blank" rel="noopener">Card editor</a></div>
 </div>
 
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
@@ -586,7 +609,10 @@ dialog .readout.on{transform:translate(-50%,0)}
 <script src="game.js"></script>
 <script src="history.js"></script>
 <script src="gen.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="walk.js"></script>
+<script src="wander-rules.js"></script>
+<script src="wander.js"></script>
 <script src="sound.js"></script>
 <script src="recorder.js"></script>
 <script src="scene.js"></script>
@@ -648,12 +674,12 @@ function art(c){const a=c.art;
 function cardHTML(c,{pressed=false,cant=false,tag='button',extra='',full=false}={}){UIDS.set(String(c.uid),c);
   const tags=[c.theme,PLACE[c.place]||c.place,c.era].join(' · '),cost=K.costOf(G,c);
   const credit=c.retold?`Retold by ${first(c.retold)}`:c.borrowed?`Theirs, for now`:c.art.credit||(c.people.length?`Told by ${c.people.map(p=>TELLER[p]?first(TELLER[p].name):p[0].toUpperCase()+p.slice(1)).join(' & ')}`:'Yours');
-  return`<${tag} class="card th-${c.theme}${c.rare?' rare':''}${cant?' cant':''}${full?' full':''}" data-uid="${c.uid}" ${tag==='button'?`type="button" aria-pressed="${pressed}"`:''} aria-label="${c.title}. Costs ${cost} trust. Weight ${c.w}, vivid ${c.v}. ${c.event?c.event+': '+RULE[c.event]:'Small talk.'}">
+  return`<${tag} class="card th-${c.theme}${c.rare?' rare':''}${cant?' cant':''}${full?' full':''}" data-uid="${c.uid}" ${tag==='button'?`type="button" aria-pressed="${pressed}"`:''} aria-label="${c.title}. Costs ${cost} reputation. Weight ${c.w}, vivid ${c.v}. ${c.event?c.event+': '+RULE[c.event]:'Small talk.'}">
     <span class="cost${cost?'':' free'}">${cost}</span><div class="face"><div class="hd"><span class="ti">${c.title}</span></div>
-    ${art(c)}${c.drift&&c.drift.length?'<span class="flag">Drifted</span>':c.found==='history'?'<span class="flag">From the record</span>':c.retold?'<span class="flag">Retold</span>':c.borrowed?'<span class="flag">Theirs</span>':c.holdout?'<span class="flag">Unsigned</span>':c.retellings?`<span class="flag">+${c.retellings} vivid</span>`:''}
+    ${full?art(c):''}${c.drift&&c.drift.length?'<span class="flag">Drifted</span>':c.found==='history'?'<span class="flag">From the record</span>':c.retold?'<span class="flag">Retold</span>':c.borrowed?'<span class="flag">Theirs</span>':c.holdout?'<span class="flag">Unsigned</span>':c.retellings?`<span class="flag">+${c.retellings} vivid</span>`:''}
     <div class="ty">${c.event?`<img src="icons/${c.event.toLowerCase()}.svg" alt="">${c.event}`:'Small talk'} <span>· ${tags}</span></div>
     <div class="ru">${c.event?`<b>${c.event}:</b> ${RULE[c.event]}`:'Free to tell. Good to give away.'}${c.borrowed?' <b>Ethereal:</b> gone if not told today.':''}</div>
-    <div class="qu">“${esc(c.shown||c.quote).replace(/^“|”$/g,'').replace(/~~(.+?)~~/g,'<s>$1</s>')}”</div>${full&&c.drift?`<div class="drift">${c.drift.join(' · ')}</div>`:''}${full&&c.fact?`<div class="fact">${esc(c.fact)}${c.year?` (${esc(c.year)})`:''}<i>${esc(c.src)}</i></div>`:''}
+    ${full?`<div class="qu">“${esc(c.shown||c.quote).replace(/^“|”$/g,'').replace(/~~(.+?)~~/g,'<s>$1</s>')}”</div>${full&&c.drift?`<div class="drift">${c.drift.join(' · ')}</div>`:''}${full&&c.fact?`<div class="fact">${esc(c.fact)}${c.year?` (${esc(c.year)})`:''}<i>${esc(c.src)}</i></div>`:''}`:''}
     <div class="ft"><div class="wv"><span class="w" title="Weight">${c.w}</span><span class="v" title="Vivid">${c.v}</span></div><div class="cr">${credit}</div></div>${extra}</div>
   </${tag}>`}
 
@@ -676,15 +702,18 @@ const ARCHES=['arch-red-blue','arch-black','arch-carved','arch-red-hook','arch-w
 const FIGURES=['traveler','dancer','faint-figure','bin-walker'];
 const KLABEL={sitting:'Someone to sit with',holdout:'A holdout: harder, and a keepsake',road:'The road',arch:'Rest, or retell a story',courthouse:'File stories, take a keepsake',bridge:'The end of the Survey'};
 function renderMe(){const me=G.me,be=HGEN.becoming(me),said=me.said[me.said.length-1];
-  $('#me').innerHTML=`<span class="nm">${me.name}</span>, ${me.age}${me.age!==me.startAge?` <span title="older than when you set out">(set out at ${me.startAge})</span>`:''}<br>${me.days?`Day ${me.days} of the Survey`:'Called to the Survey'}${be?`<br><span class="be">Someone ${be}</span>`:''}${said?`<span class="said">${said}</span>`:''}`}
+  $('#me').innerHTML=`<span class="nm">${me.name}</span>, ${me.age}${me.age!==me.startAge?` <span class="long-me" title="older than when you set out">(set out at ${me.startAge})</span>`:''}<span class="long-me"><br>${me.days?`Day ${me.days} of the Survey`:'Called to the Survey'}</span>${be?`<br><span class="be">Someone ${be}</span>`:''}${said?`<span class="said">${said}</span>`:''}`}
 async function showMap(){
   if(SC){SC.destroy();SC=null}
   $('#sitView').hidden=true;$('#mapView').hidden=false;renderTop();
   const opts=FORKS=HGEN.forks(G),i=G.walk.i,c=opts[0].c;setLight(c);renderMe();
   $('#stopNo').textContent=i>=G.walk.N-1?'The Missouri':`${opts[0].region} · stop ${i+1} of ${G.walk.N}`;
   $('#forks').innerHTML=opts.map((n,j)=>`<button type="button" class="fork k-${n.kind}" data-j="${j}"><span class="n">${j+1}</span><span class="seen">${n.seen}</span><span class="k">${KLABEL[n.kind]}</span></button>`).join('');
-  $('#pins').innerHTML=opts.map((n,j)=>`<span class="pin">${j+1}</span>`).join('');
   if(WK){WK.destroy();WK=null}
+  const reg=HGEN.regionAt(i);
+  if(G.wander&&WB&&reg.wander&&window.HWANDER&&window.THREE&&THREE.GLTFLoader)try{return await showWander(opts,reg.wander,c)}catch(e){console.warn('wander',e)}
+  $('#walkbox').classList.remove('portrait');$('#whud').hidden=true;$('#wsheet').hidden=true;
+  $('#pins').innerHTML=opts.map((n,j)=>`<span class="pin">${j+1}</span>`).join('');
   $('#skipWalk').hidden=false;
   const r=HE.rng?null:null,beasts=['beast-crane','beast-coyote','beast-owl','beast-jackrabbit','beast-turtle','beast-bison'],creat=[];
   for(let k=0;k<2;k++)creat.push(`objects/${beasts[(G.seed+i*7+k*3)%beasts.length]}.png`);
@@ -697,14 +726,98 @@ async function showMap(){
       onArrive:()=>{$('#skipWalk').hidden=true}},j=>{const n=opts[j];if(WK){WK.destroy();WK=null}visit(HGEN.go(G,n))});
   }catch(e){console.warn('walk',e);$('#walkbox').classList.add('flat');$('#skipWalk').hidden=true}
 }
-$('#forks').onclick=e=>{const b=e.target.closest('[data-j]');if(!b||!FORKS)return;const j=+b.dataset.j;HSOUND.play('step');
+/* ---------- the Wander: walk a real Nebraska biome between sittings ---------- */
+let WB=null,WR=window.HWANDER_RULES,W=null;const PINS={};
+fetch('wander/biomes.json').then(r=>r.json()).then(b=>{WB=b;b.landmarkNames={lookout:'A fire lookout tower','nursery-shed':'The nursery shed',windmill:'A windmill','stock-tank':'A stock tank','earthlodge-ring':'A ring on the terrace',blind:'A crane blind','bridge-pier':'An old bridge pier',pivot:'A center pivot',elevator:'A grain elevator','old-oak':'The old oak',overlook:'An overlook'};
+  b.minigames={cranecount:'Count the cranes'};WR&&WR.setBiomes(b)}).catch(()=>{});
+const SLOTICON={find:'find',person:'ties',landmark:'place',hazard:'risk',shelter:'trust',minigame:'vivid'};
+const GUIDE_KEY='halsey-field-guide';
+function guideGet(){try{return JSON.parse(localStorage.getItem(GUIDE_KEY)||'[]')}catch(e){return[]}}
+function guideAdd(id){try{const g=guideGet();if(!g.includes(id)){g.push(id);localStorage.setItem(GUIDE_KEY,JSON.stringify(g));return true}}catch(e){}return false}
+async function showWander(opts,biome,c){
+  const i=G.walk.i,cfg=WB.biomes[biome];
+  $('#walkbox').classList.add('portrait');$('#skipWalk').hidden=true;$('#whud').hidden=false;$('#wsheet').hidden=true;$('#mg').hidden=true;
+  $('#stopNo').textContent=`${cfg.name} · stop ${i+1} of ${G.walk.N}`;
+  $('#forks').innerHTML=opts.map((n,j)=>`<button type="button" class="fork k-${n.kind}" data-j="${j}"><span class="n">${j+1}</span><span class="seen">${n.seen}</span><span class="k">Walk to it</span></button>`).join('');
+  const old=$('#walk3d'),cv=old.cloneNode();old.replaceWith(cv);
+  const crane=cfg.minigame==='cranecount';for(const k in PINS)delete PINS[k];
+  WK=await HWANDER.mount(cv,{url:`wander/${biome}.glb`,light:HSCENE.LIGHT(c),seed:G.seed*31+i*977,exits:opts.length,arches:opts.map((n,j)=>ARCHES[(i+j+2)%ARCHES.length]),figure:FIGURES[i%FIGURES.length],cranes:crane,storm:true,
+    pins:PINS,isDone:k=>W&&W.done.has(k),onNear:s=>approach(s),onBlocked:t=>toast(t)});
+  W=WR.start(G,biome,opts[0],WK.slots.map(s=>({kind:s.kind,slot:s.slot,id:s.id,prop:s.prop})));
+  W.forks=opts;W.key=k=>W.slots.find(s=>s.key===k);
+  if(!crane)W.slots.forEach(s=>{if(s.kind==='minigame')W.done.add(s.key)});    // only the crane count is built so far
+  // pins: tap one to walk there
+  const pins=PINS,box=$('#pins');box.innerHTML='';
+  for(const s of WK.slots){if(s.kind==='spawn'||W.done.has(s.key)||(s.kind==='exit'&&s.slot>=opts.length))continue;
+    const el=document.createElement('button');el.type='button';el.className=`pin slot k-${s.kind}`;el.setAttribute('aria-label',s.kind==='exit'?`Road ${s.slot+1}: ${opts[s.slot].seen}`:s.kind);
+    el.innerHTML=s.kind==='exit'?`${s.slot+1}`:`<img src="icons/${SLOTICON[s.kind]||'story'}.svg" alt="">`;el.onclick=()=>{HSOUND.play('step');WK.walkToSlot(s.key)};box.appendChild(el);pins[s.key]=el}
+  wanderHUD();
+  if(W.storm){const sw=W.storm.words[0];setTimeout(()=>{if(W)toast(`${sw}. Weather’s coming.`)},1400)}
+  return true}
+function wanderHUD(){
+  const day=Math.max(0,W.day);$('#wday').className='wday'+(W.night?' night':'');
+  $('#wday').innerHTML=W.night?'Dark':Array.from({length:WR.DAY},(_,k)=>`<i class="${k<day?'':'off'}"></i>`).join('')+' <span>daylight</span>';
+  const p=W.storm?Math.max(0,Math.min(1,(WR.DAY-W.day)/Math.max(1,WR.DAY-W.storm.at))):0;
+  $('#wsky').textContent=W.storm&&!W.gotStorm?(W.day-W.storm.at<=1?`${W.storm.words[0]}: it’s nearly here`:`${W.storm.words[0]} in the west`):W.night?'Stopping in the dark costs standing':'';
+  $('#wsky').classList.toggle('near',!!(W.storm&&!W.gotStorm&&W.day-W.storm.at<=1)||W.night);
+  if(WK&&WK.setDay){WK.setDay(day/WR.DAY,W.night);WK.setStorm(p,!!W.storm&&!W.gotStorm)}
+  renderTop()}
+function wsheet(html,wire){const s=$('#wsheet');s.innerHTML=html;s.hidden=false;WK&&WK.pause(true);wire&&wire(s)}
+function closeSheet(key){$('#wsheet').hidden=true;if(WK){WK.pause(false);if(key)WK.release(key)}}
+function approach(s){
+  if(!W)return;const slot=W.key(s.key);if(!slot)return;
+  if(slot.kind==='exit'){const n=W.forks[slot.slot];if(!n)return;
+    return wsheet(`<h3>${n.seen}</h3><p>${KLABEL[n.kind]}.${W.storm&&!W.gotStorm?' The weather may catch you at the edge.':''}${W.night?' You’ll walk the last of it in the dark (−1 standing).':''}</p><div class="row"><button class="btn" id="go">Take this road</button><button class="btn quiet" id="no">Not yet</button></div>`,b=>{
+      b.querySelector('#no').onclick=()=>closeSheet(s.key);b.querySelector('#go').onclick=()=>leaveBy(slot.slot)})}
+  const o=WR.offer(G,W,slot);if(!o)return;
+  wsheet(`<h3>${o.title}</h3>${o.text?`<p>${o.text}</p>`:''}<span class="cost">${o.costs||''}</span><div class="row">${o.choices.map((t,k)=>`<button class="btn${k?' quiet':''}" data-k="${k}">${t}</button>`).join('')}</div>`,b=>
+    b.querySelectorAll('[data-k]').forEach(x=>x.onclick=async()=>{const k=+x.dataset.k;
+      if(slot.kind==='minigame'&&k===0){$('#wsheet').hidden=true;const score=await craneCount();return outcome(slot,WR.act(G,W,slot,0,score))}
+      outcome(slot,WR.act(G,W,slot,k))}))}
+function outcome(slot,out){
+  wanderHUD();if(WK)WK.hide(slot.key);const p=PINS[slot.key];if(p){p.remove();delete PINS[slot.key]}
+  if(!out.length)return closeSheet(slot.key);
+  let html='',cards=[];
+  for(const o of out){
+    if(o.standing){HSOUND.play(o.standing<0?'standing':'warm');floatAt($('#stand'),`${o.standing>0?'+':''}${o.standing} standing`,o.standing<0);if(o.standing<0){buzz([20,40,30]);shake(60)}}
+    if(o.t==='storm'||o.t==='noticed'||o.t==='dark')WK&&WK.flash();
+    if(o.text)html+=`<p class="out${o.standing<0||o.t==='storm'||o.t==='hurt'?' bad':o.standing>0||o.t==='card'?' good':''}">${o.text}</p>`;
+    if(o.card)cards.push(o.card);
+    if(o.guide&&guideAdd(o.guide))html+=`<p class="cost">New page in the Field Guide</p>`;
+    if(o.keep){html+=`<p class="out good">Keepsake: ${KEEPS[o.keep].name}</p>`;setTimeout(()=>HSOUND.play('keepsake'),300)}
+  }
+  if(cards.length){HSOUND.play('deal',cards.length);html+=cards.map(c=>cardHTML(c,{tag:'div'})).join('')}
+  if(G.over)return wsheet(html+`<div class="row"><button class="btn" id="ok">…</button></div>`,b=>b.querySelector('#ok').onclick=()=>{closeSheet();endRun()});
+  wsheet(html+`<div class="row"><button class="btn" id="ok">Walk on</button></div>`,b=>b.querySelector('#ok').onclick=()=>closeSheet(slot.key))}
+async function leaveBy(j){
+  const n=W.forks[j],out=WR.leave(G,W);closeSheet();
+  if(out.length){let html='';for(const o of out){if(o.standing){floatAt($('#stand'),`${o.standing>0?'+':''}${o.standing} standing`,o.standing<0);HSOUND.play(o.standing<0?'standing':'warm')}html+=`<p class="out${o.standing<0?' bad':' good'}">${o.text}</p>`}
+    renderTop();await new Promise(res=>wsheet(html+`<div class="row"><button class="btn" id="ok">${G.over?'…':'On'}</button></div>`,b=>b.querySelector('#ok').onclick=()=>{closeSheet();res()}))}
+  if(G.over){if(WK){WK.destroy();WK=null}return endRun()}
+  HSOUND.play('step');WK&&WK.pause(true);
+  if(WK&&n.teller)await WK.misregister();
+  const w=WK;WK=null;W=null;if(w)w.destroy();
+  visit(HGEN.go(G,n))}
+/* the crane count: the 3D print peels up off the press, and the count is underneath */
+function craneCount(){return new Promise(res=>{
+  const cv=$('#walk3d'),mg=$('#mg'),n=40+Math.floor(G.r()*260),R=G.r;cv.classList.add('peel');
+  setTimeout(()=>{mg.hidden=false;const imgs=Array.from({length:Math.min(n,320)},()=>`<img src="sketches/${['crane-standing','crane-step','crane-small','crane-wings'][Math.floor(R()*4)]}.png" alt="" style="left:${(R()*92).toFixed(1)}%;top:${(8+R()*84).toFixed(1)}%;transform:scale(${(.6+R()*.7).toFixed(2)})">`).join('');
+    mg.innerHTML=`<h3>Count the cranes</h3><div class="field" id="mgf">${imgs}</div><p class="sub" id="mgp" style="margin:0">Look quickly. They won’t stay.</p>`;
+    setTimeout(()=>{$('#mgf').classList.add('lift');HSOUND.play('lift');
+      setTimeout(()=>{mg.innerHTML=`<h3>How many?</h3><div class="est" id="mgv">150</div><div style="display:grid;gap:10px"><input type="range" id="mgr" min="10" max="400" value="150" aria-label="Your count"><button class="btn" id="mgok">That many</button></div>`;
+        $('#mgr').oninput=e=>$('#mgv').textContent=e.target.value;
+        $('#mgok').onclick=()=>{const est=+$('#mgr').value,score=Math.max(0,1-Math.abs(est-n)/n);mg.innerHTML=`<h3>${n} cranes</h3><p class="est">You said ${est}.</p><p class="sub" style="text-align:center">${score>=.85?'A good count.':score>=.55?'Close enough to write down.':'Way off.'}</p><button class="btn" id="mgx">Back to the land</button>`;
+          $('#mgx').onclick=()=>{mg.hidden=true;cv.classList.remove('peel');cv.classList.add('unpeel');setTimeout(()=>cv.classList.remove('unpeel'),520);res(score)}}},1300)},3200)},HE.RM?0:600)})}
+$('#forks').onclick=e=>{const b=e.target.closest('[data-j]');if(!b||!FORKS)return;const j=+b.dataset.j;
+  if(W&&WK&&WK.walkToSlot){HSOUND.play('step');return WK.walkToSlot(`exit.${j}`)}
+  HSOUND.play('step');
   $('#forks').querySelectorAll('.fork').forEach(x=>x.disabled=true);
   if(WK)WK.pick(j);else visit(HGEN.go(G,FORKS[j]))};
 $('#skipWalk').onclick=()=>{if(WK)WK.skip()};
 function peek(n,can,go){const T=n.teller&&TELLER[n.teller];
   const face=T?`<img src="${T.drawing}" alt="">`:`<img class="ic" src="icons/${KICON[n.kind]}.svg" alt="">`;
   const name=T?T.name:n.kind==='road'?K.ROAD[n.road].title:n.kind==='courthouse'?'The Register of Deeds':n.kind==='arch'?'An arch on the road':KIND[n.kind];
-  const what=T?`${T.placeName}. Wants <b>${T.want}</b>. You’ll need <b>${K.threshold(n)}</b> credibility.${n.kind==='holdout'?' Never signed: harder, and a keepsake if you win.':''}`:
+  const what=T?`${T.placeName}. Wants <b>${T.want}</b>. You’ll need <b>${K.threshold(n)}</b> cred.${n.kind==='holdout'?' Never signed: harder, and a keepsake if you win.':''}`:
     n.kind==='road'?'Something on the road. You choose what to do about it.':n.kind==='arch'?'Rest (+3 standing) or retell one story to make it more vivid.':n.kind==='courthouse'?'File stories into the record for score, and take a keepsake.':'';
   open(`<div class="peek-hd"><span class="dot" style="--ring:${RING[n.kind]}">${face}</span><div><div class="k">${KIND[n.kind]}</div><h2 style="margin:0">${name}</h2></div></div><p class="sub">${what}</p>
     <div class="row">${can?'<button class="btn quiet" id="no">Not yet</button><button class="btn" id="go">Go</button>':`<span class="sub" style="margin:0">${G.visited.includes(n.id)?'Already visited.':'Not reachable from here.'}</span><button class="btn quiet" id="no">Close</button>`}</div>`,
@@ -852,11 +965,11 @@ PHONE.addEventListener('change',()=>{placeIntent();if(G&&G.S&&!$('#sitView').hid
 $('#menuBtn').onclick=()=>{const draw=()=>open(`<h2>Halsey Sittings</h2><div class="menu">
     <button class="btn quiet" id="mSound">${HSOUND.on?'Sound is on: turn it off':'Sound is off: turn it on'}</button>
     <button class="btn quiet" id="mRec">${REC.on?'The Recorder is on: turn it off':'The Recorder is off: turn it on'}</button>
-    <button class="btn quiet" id="mDeck">Your deck (${G.deck.length})</button><button class="btn quiet" id="mHow">How it works</button>
+    <button class="btn quiet" id="mDeck">Your deck (${G.deck.length})</button><button class="btn quiet" id="mGuide">Field Guide</button><button class="btn quiet" id="mHow">How it works</button>
     <button class="btn quiet" id="mCred">Image credits</button><a class="btn quiet" href="editor.html" target="_blank" rel="noopener" style="text-decoration:none">Card editor</a>
     <button class="btn quiet" id="mNew">Start a new run</button></div><div class="row"><button class="btn" id="x">Back to the game</button></div>`,b=>{
     b.querySelector('#mSound').onclick=async()=>{await sb.onclick();draw()};b.querySelector('#mRec').onclick=()=>{recBtn.click();draw()};b.querySelector('#mDeck').onclick=()=>$('#deckBtn').click();
-    b.querySelector('#mHow').onclick=()=>$('#howBtn').click();b.querySelector('#mCred').onclick=()=>$('#creditsBtn').click();
+    b.querySelector('#mHow').onclick=()=>$('#howBtn').click();b.querySelector('#mGuide').onclick=()=>$('#guideBtn').click();b.querySelector('#mCred').onclick=()=>$('#creditsBtn').click();
     b.querySelector('#mNew').onclick=()=>$('#newBtn').click();b.querySelector('#x').onclick=close});draw()};
 function render(){
   const S=G.S,T=S.T;renderTop();
@@ -864,8 +977,8 @@ function render(){
   const ph=PHONE.matches;placeIntent();
   $('#tchips').innerHTML=`<span class="chip want">Wants <b>${T.want}</b></span><span class="chip res${S.reservation?'':' done'}" title="Halves your Vivid until answered">Reservation: <b>${ph?(S.reservation?'½ Vivid':'answered'):T.reservation.text}</b></span>${T.family&&!ph?`<span class="chip kin" title="${FAMILY}">${FAMILY_SHORT}</span>`:''}${T.nation?`<span class="chip kin" title="${T.visiting?'Up from Oklahoma, where the nation was removed to':''}">${T.nation}${T.visiting&&!ph?' · up from Oklahoma':''}</span>`:''}`;
   const I=S.intent,ic={ask:'place',doubt:'holdout',own:'story',quiet:'trust'}[I.kind],bp=G.keeps.includes('bearpaw');
-  const what=ph?{ask:`${I.label}: fits weigh ×2`,doubt:`Doubt ${I.n}, unless ${T.want}`,own:'Tells one of theirs',quiet:'Goes quiet: −1 trust'}[I.kind]:{ask:I.label,doubt:`Doubt ${I.n}`,own:'Tells one of their own',quiet:'Goes quiet'}[I.kind];
-  const why={ask:`Stories that fit weigh double today.`,doubt:`At the end of the day they knock ${I.n} off your credibility${bp?'':' and you lose 1 standing'}, unless you tell them something about ${T.want}.`,own:`One of their stories is in your hand today. Tell it back to them for a Thread.`,quiet:`You’ll have one less trust tomorrow.`}[I.kind];
+  const what=ph?{ask:`${I.label}: fits weigh ×2`,doubt:`Doubt ${I.n}, unless ${T.want}`,own:'Tells one of theirs',quiet:'Goes quiet: −1 rep'}[I.kind]:{ask:I.label,doubt:`Doubt ${I.n}`,own:'Tells one of their own',quiet:'Goes quiet'}[I.kind];
+  const why={ask:`Stories that fit weigh double today.`,doubt:`At the end of the day they knock ${I.n} off your cred${bp?'':' and you lose 1 standing'}, unless you tell them something about ${T.want}.`,own:`One of their stories is in your hand today. Tell it back to them for a Thread.`,quiet:`You’ll have one less reputation tomorrow.`}[I.kind];
   $('#intent').className='intent k-'+I.kind;$('#intent').innerHTML=`<span class="lab">Today they</span><span class="what"><img src="icons/${ic}.svg" alt="">${what}</span><p>${why}</p>`;
   $('#cred').textContent=S.cred;$('#thr').textContent=S.threshold;$('#barFill').style.width=Math.min(100,S.cred/S.threshold*100)+'%';
   $('#warmTag').textContent=S.warm?'· warm':'';
@@ -905,7 +1018,7 @@ $('#tellBtn').onclick=()=>{
   const ev=cards.map(c=>c.event).find(Boolean)||null;if(SC)SC.tell(ev,e.total);
   const last=S.log[S.log.length-2];
   RUN.entries++;RUN.told+=cards.length;curSitting().tellings.push({cards,total:e.total});recSay(RC.entry({n:RUN.entries,cards,e,seed:G.seed+RUN.entries*31}));
-  note(`You told ${cards.map(c=>`“${c.title}”`).join(', ')}.${e.answer?` <b>${first(S.T.name)}’s reservation is answered.</b>`:''}${last&&last.t==='warm'?` <b>They open up: +1 trust a day.</b>`:''}`,{spoken:true});
+  note(`You told ${cards.map(c=>`“${c.title}”`).join(', ')}.${e.answer?` <b>${first(S.T.name)}’s reservation is answered.</b>`:''}${last&&last.t==='warm'?` <b>They open up: +1 reputation a day.</b>`:''}`,{spoken:true});
   if(G.over)return endRun();render();countUp(before,S.cred);if(last&&last.t==='warm')setTimeout(()=>HSOUND.play('warm'),500)};
 $('#endBtn').onclick=()=>{
   const S=G.S,out=K.endTurn(G);sel=[];if(out.result){DRIFT=out.drift||[];SAIDNOW=HGEN.afterSitting(G)}
@@ -913,7 +1026,7 @@ $('#endBtn').onclick=()=>{
   if(out.standing)setTimeout(()=>floatAt($('#stand'),'−1 standing',true),250);
   if(G.over)return endRun();
   if(out.result){HSOUND.play(out.result==='won'?'win':'lose');curSitting().result=out.result;if(S.node.kind!=='bridge')recSay(RC.close({teller:S.T,result:out.result,cred:S.cred,threshold:S.threshold,holdout:S.node.kind==='holdout'}));if(S.node.kind==='bridge')return endings();return out.result==='won'?tradeDialog():lostDialog()}
-  note(out.doubt?`They didn’t hear what they wanted. −${out.doubt} credibility${out.standing?', −1 standing':''}.`:`Day ${S.day}.${S.intent.kind==='own'?' They tell you one of theirs.':''}`);render()};
+  note(out.doubt?`They didn’t hear what they wanted. −${out.doubt} cred${out.standing?', −1 standing':''}.`:`Day ${S.day}.${S.intent.kind==='own'?' They tell you one of theirs.':''}`);render()};
 
 /* ---------- between ---------- */
 const dlg=$('#dlg'),body=$('#dlgBody');
@@ -929,7 +1042,7 @@ function keepChoice(b,opts,onPick){const row=b.querySelector('#kpick');opts.forE
 function tradeDialog(){
   const S=G.S,T=S.T,off=K.offers(G),hold=S.node.kind==='holdout',kopts=hold?K.keepOffer(G,2):[];let take=null,give=null,keep=null,noTake=false,noGive=false;
   const dv=c=>{const d=K.draftValue(G,c);return`<span class="filev" style="color:${d>=0?'var(--good)':'var(--warn)'}">${d>=0?'+':''}${d} vs <span class="long">your </span>deck</span>`};
-  const draw=()=>open(`<h2>${first(T.name)} trades with you</h2><p class="sub">You reached ${S.cred} credibility<span class="long"> (${S.scored} counts toward your score: past the threshold it counts half)</span>. <span class="ph-only">Take one, give one, or skip either. Hold a card to read it.</span><span class="long">Take one of their stories and give one of yours, or skip either. A story below your deck’s average (<b>${K.deckAverage(G)}</b> per trust) makes your hands worse; giving one away makes them better. Stories you give may come back retold.${hold?' His stories are unsigned: they can’t be filed.':''}</span></p>
+  const draw=()=>open(`<h2>${first(T.name)} trades with you</h2><p class="sub">You reached ${S.cred} cred<span class="long"> (${S.scored} counts toward your score: past the threshold it counts half)</span>. <span class="ph-only">Take one, give one, or skip either. Hold a card to read it.</span><span class="long">Take one of their stories and give one of yours, or skip either. A story below your deck’s average (<b>${K.deckAverage(G)}</b> per reputation) makes your hands worse; giving one away makes them better. Stories you give may come back retold.${hold?' His stories are unsigned: they can’t be filed.':''}</span></p>
     <p class="sub"><b>Take one</b> <button class="btn quiet" id="noTake" aria-pressed="${noTake}" style="padding:2px 10px;font-size:14px;margin-left:8px">${noTake?'Taking nothing ✓':'Take nothing'}</button></p><div class="pick pg" id="takeRow" data-pg="take">${off.map(c=>cardHTML(c,{pressed:take===c,extra:dv(c)})).join('')}</div>
     <p class="sub"><b>Give one</b> <button class="btn quiet" id="noGive" aria-pressed="${noGive}" style="padding:2px 10px;font-size:14px;margin-left:8px">${noGive?'Giving nothing ✓':'Give nothing'}</button></p><div class="pg" id="giveRow" data-pg="give">${G.deck.map(c=>cardHTML(c,{pressed:give===c,extra:dv(c)})).join('')}</div>
     <div class="row"><button class="btn" id="ok" ${(take||noTake)&&(give||noGive)?'':'disabled'}>${hold?'Trade, then the keepsake':'Trade'}</button></div>`,b=>{
@@ -984,7 +1097,7 @@ function endRun(){
     <p class="sub">${G.over&&!G.struck?`Somebody walking the Survey later may meet ${first(G.me.name)} on the road.`:''}</p>
     ${recLines(toks)}
     <div class="hist">${G.history.map(h=>`<div>${TELLER[h.teller].name}${h.kind==='holdout'?' (holdout)':''}: ${h.cred} of ${h.threshold} · ${h.result==='won'?'won':'not believed'}</div>`).join('')}</div>
-    <p class="sub">Credibility and filing ${G.score} + standing ${Math.max(0,G.standing)} × 20 = <b>${fs}</b>.<br>Ranks: ${K.RANKS.map(([n,r])=>`${r} ${n}+`).join(' · ')}.</p>
+    <p class="sub">Cred and filing ${G.score} + standing ${Math.max(0,G.standing)} × 20 = <b>${fs}</b>.<br>Ranks: ${K.RANKS.map(([n,r])=>`${r} ${n}+`).join(' · ')}.</p>
 </div>
     <div class="row"><button class="btn" id="again">Go again</button></div>`,b=>{sheet=b;b.querySelector('#again').onclick=()=>{REC.stop();sheet=null;close();newRun()};
       b.querySelector('#hear').onclick=()=>{if(!REC.on){REC.set(true);paintRec()}recSay(toks)}});
@@ -995,6 +1108,8 @@ function recLines(toks){const segs=[];for(const t of toks)(segs[t.seg]||(segs[t.
 function keepsDialog(){open(`<h2>Your keepsakes</h2><div class="kpick pg col" id="kpick" data-pg="keeps"></div><div class="row"><button class="btn" id="x">Close</button></div>`,b=>{keepChoice(b,G.keeps,()=>{});b.querySelector('#x').onclick=close})}
 $('#deckBtn').onclick=()=>(PAGE.deck=0,open(`<h2>Your deck</h2><p class="sub">${G.deck.length} stories.</p><div class="pg" data-pg="deck">${G.deck.map(c=>cardHTML(c,{tag:'div'})).join('')}</div><div class="row"><button class="btn" id="x">Close</button></div>`,b=>b.querySelector('#x').onclick=close));
 $('#newBtn').onclick=()=>{close();newRun()};
+$('#guideBtn').onclick=()=>{if(!WB)return;const have=new Set(guideGet());PAGE.guide=0;
+  open(`<h2>Field Guide</h2><p class="sub">What you’ve found in Nebraska’s landscapes, kept across every Survey. ${have.size} pages.</p><div class="pg col" data-pg="guide">${Object.entries(WB.biomes).map(([id,b])=>{const fs=b.finds.filter(f=>f.fact);return`<div class="credits"><p class="sub" style="margin:0"><b>${b.name}</b> · ${b.ecoregion}${b.route?'':' · not on the road yet'}</p>${fs.map(f=>have.has(id+':'+f.id)?`<p class="sub" style="margin:0 0 0 12px"><b>${f.title}.</b> ${f.fact} <i>${f.src}</i></p>`:`<p class="sub" style="margin:0 0 0 12px;opacity:.5">Not found yet.</p>`).join('')}</div>`}).join('')}</div><div class="row"><button class="btn" id="x">Close</button></div>`,b=>b.querySelector('#x').onclick=close)};
 $('#creditsBtn').onclick=async()=>{let list=[];try{list=await (await fetch('public/credits.json')).json()}catch(e){}
   PAGE.credits=0;open(`<h2>Image credits</h2><div class="credits pg col" data-pg="credits"><p class="sub">Outside photographs and prints in the game, each checked against its source’s own license record. Under the map: USDA aerial photography indexes (NARA): Nebraska National Forest 1960, Frontier County 1952, Otoe County 1949. Everything else is your drawings, sculptures, paintings and auroras, Gemini renders, or drawn by code. The Recorder’s voice was rendered with Kokoro, an open voice model (Apache 2.0). Stories marked From the record, or with a nation’s name, are real Nebraska history, each with its source on the card (History Nebraska, the National Park Service, the National Weather Service, the University of Nebraska and others). Metta and Velzoe Brown’s stories are their own words, from the Brown family’s papers, shared by their family. Their portraits are drawn from family photographs: Metta about 1926, with Ruth, and Velzoe in Los Angeles in 1930.</p>
     ${list.map(c=>`<div><img src="public/${c.id}.jpg" alt=""><span><b>${c.title.replace(/</g,'&lt;')}</b>${c.date?`, ${c.date}`:''}<br>${(c.by||'Unknown').replace(/</g,'&lt;')} · ${c.rights} · ${c.source}${c.link?` · <a href="${c.link}" target="_blank" rel="noopener">source</a>`:''}</span></div>`).join('')}</div>
@@ -1006,12 +1121,12 @@ sb.onclick=async()=>{await HSOUND.toggle();paintSound();if(HSOUND.on)REC.load(HS
 if(HSOUND.wanted())addEventListener('pointerdown',async function once(){removeEventListener('pointerdown',once);if(!HSOUND.on){await HSOUND.toggle(true);paintSound()}},{once:true});
 $('#howBtn').onclick=()=>(PAGE.how=0,open(`<h2>How the Survey works</h2><div class="sub pg col" data-pg="how" style="max-width:64ch">
   <p><b>The walk.</b> You walk east from Halsey to the bridge over the Missouri, twelve stops. At each fork you choose by what you can see from the road: someone to sit with, a holdout, something on the road, an arch, a courthouse. Nobody is known ahead of time; every Survey meets different people.</p><p><b>Drift.</b> Stories you carry and don’t tell change between sittings: they grow, fade, move to another place or era, go strange, or forget who told them. The old words stay struck through on the card. Telling a story settles it.</p><p><b>You.</b> What you tell, you become. Tell enough of one kind and people have heard of you: a teller wary of that kind starts with their reservation answered. What people say about you goes into the record, and when your Survey ends you may turn up on someone else’s road.</p><p><b>From the record.</b> Some stories are real: things that happened in Nebraska, from twelve million years ago to now. Hold one to read what happened and where it’s from.</p>
-  <p><b>Trust is what you spend.</b> Each story costs trust (the pink circle). You get ${K.TRUST} a day, and one more once they’re warm (halfway to their threshold).</p>
-  <p><b>Credibility is what you win.</b> Tell one to three stories at once: Weight × Vivid. Stories that share a theme, place, era or person raise Vivid. So does a story about what they want.</p>
+  <p><b>Reputation is what you spend.</b> Each story costs reputation (the pink circle). You get ${K.TRUST} a day, and one more once they’re warm (halfway to their threshold).</p>
+  <p><b>Cred is what you win.</b> Tell one to three stories at once: Weight × Vivid. Stories that share a theme, place, era or person raise Vivid. So does a story about what they want.</p>
   <p><b>Reach their threshold within ${DAYS} days</b> and they trade: take one of theirs, give one of yours. Fall short and you lose 3 standing.</p>
   <p><b>Standing is your health</b> for the whole run. Unanswered doubts and risky stories cost it. At zero your testimony is struck.</p>
   <p><b>Courthouses</b> file stories into the record for score, and give you a keepsake: a barn quilt that changes the rules.</p>
-  <p><b>Your score</b> is the credibility you earned (past a teller’s threshold it counts half), plus filing, plus standing × 20. It decides your rank.</p><p><b>The Recorder</b> is the Survey’s machine. It reads each telling into the record in its own level voice, closes each sitting, and at the end reads your whole record back, composed from what you actually told. Turn it off from the menu.</p><p><b>Reading a card.</b> Hold it (phone) or point at it (computer) and it lifts out, large. On a phone, keep your finger down and slide along the hand to read the next one.</p><p><b>Words on the cards.</b> <i>Retain</i>: stays in hand at day’s end. <i>Ethereal</i>: gone if not told today. Giving a story away or filing it removes it for the rest of the run.</p></div><div class="row"><button class="btn" id="x">Got it</button></div>`,b=>b.querySelector('#x').onclick=close));
+  <p><b>Your score</b> is the cred you earned (past a teller’s threshold it counts half), plus filing, plus standing × 20. It decides your rank.</p><p><b>The Recorder</b> is the Survey’s machine. It reads each telling into the record in its own level voice, closes each sitting, and at the end reads your whole record back, composed from what you actually told. Turn it off from the menu.</p><p><b>Reading a card.</b> Hold it (phone) or point at it (computer) and it lifts out, large. On a phone, keep your finger down and slide along the hand to read the next one.</p><p><b>Words on the cards.</b> <i>Retain</i>: stays in hand at day’s end. <i>Ethereal</i>: gone if not told today. Giving a story away or filing it removes it for the rest of the run.</p></div><div class="row"><button class="btn" id="x">Got it</button></div>`,b=>b.querySelector('#x').onclick=close));
 
 /* the portrait develops as credibility rises */
 let lastT=performance.now();
@@ -1038,10 +1153,10 @@ requestAnimationFrame(frame);
 const PAST_KEY='halsey-past-collectors';
 function loadPast(){try{return JSON.parse(localStorage.getItem(PAST_KEY)||'[]')}catch(e){return[]}}
 function savePast(G){try{const p=loadPast();p.push(HGEN.memorial(G));localStorage.setItem(PAST_KEY,JSON.stringify(p.slice(-8)))}catch(e){}}
-function newRun(){REC.stop();if(WK){WK.destroy();WK=null}G=HGEN.newRun(Date.now()%100000,loadPast());G.S=null;DRIFT=[];RUN={sittings:[],told:0,given:0,entries:0};pileIcon();introDialog()}
+function newRun(){REC.stop();if(WK){WK.destroy();WK=null}G=HGEN.newRun(Date.now()%100000,loadPast());G.wander=true;W=null;G.S=null;DRIFT=[];RUN={sittings:[],told:0,given:0,entries:0};pileIcon();introDialog()}
 function introDialog(){const me=G.me;open(`<h2>The Survey calls ${me.name}</h2><p class="sub" style="font:400 22px/1.2 var(--hand)">${me.name} is ${me.age}, from Halsey. The summons came, the way it comes for everyone. Walk east to the Missouri. Sit with whoever you meet. Trade what they’ll tell you.</p>
   <p class="sub">Nobody on the road is known ahead of time; they’re different every Survey. The stories you carry and don’t tell will drift. What you tell, you become.</p><div class="row"><button class="btn" id="ok">Set out</button></div>`,b=>b.querySelector('#ok').onclick=()=>{close();showMap()})}
 newRun();
-window.__sit={get G(){return G},road:i=>roadDialog({road:i}),lens:id=>{const c=K.inst(id);open(cardHTML(c,{tag:'div',full:true}),null)},jump:i=>{close();G.walk.i=i;G.walk.forks=null;showMap()},get sel(){return sel.length},clear:()=>{sel=[];render()},pick:i=>{const c=G.S.hand[i];if(c&&!sel.includes(c)&&sel.length<3&&K.costOf(G,c)<=G.S.trust-cost()){sel.push(c);render()}},tell:()=>$('#tellBtn').click(),end:()=>$('#endBtn').click(),visit:id=>{const b=document.querySelector(`[data-id="${id}"]`);if(b&&!b.disabled)b.click()}};
+window.__sit={get G(){return G},sit:j=>{close();if(WK){WK.destroy();WK=null}W=null;visit(HGEN.go(G,HGEN.forks(G)[j||0]))},get WK(){return WK},get W(){return W},road:i=>roadDialog({road:i}),lens:id=>{const c=K.inst(id);open(cardHTML(c,{tag:'div',full:true}),null)},jump:i=>{close();G.walk.i=i;G.walk.forks=null;showMap()},get sel(){return sel.length},clear:()=>{sel=[];render()},pick:i=>{const c=G.S.hand[i];if(c&&!sel.includes(c)&&sel.length<3&&K.costOf(G,c)<=G.S.trust-cost()){sel.push(c);render()}},tell:()=>$('#tellBtn').click(),end:()=>$('#endBtn').click(),visit:id=>{const b=document.querySelector(`[data-id="${id}"]`);if(b&&!b.disabled)b.click()}};
 })();
 </script>

@@ -18,12 +18,12 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 
 /* ---------- the land, west to east ---------- */
 const REGIONS = [
-  { name: 'the planted forest', places: ['halsey'], biome: 'forest' },
-  { name: 'the Sandhills', places: ['sandhills', 'thedford', 'dismal'], biome: 'dunes', near: ['hudsonmeng', 'fortrob', 'agate', 'alliance'], nations: ['Lakota'] },
-  { name: 'the Loup valleys', places: ['loup', 'brokenbow'], biome: 'river', near: ['genoa'], nations: ['Pawnee'] },
-  { name: 'the Platte', places: ['platte', 'kingsley', 'lexington'], biome: 'river', near: ['republican', 'northplatte'], nations: ['Pawnee'] },
-  { name: 'the farm country', places: ['columbus', 'mainstreet', 'archway'], biome: 'fields', near: ['genoa', 'bigblue'], nations: ['Pawnee', 'Otoe-Missouria'] },
-  { name: 'toward the river', places: ['capitol', 'nebraskacity', 'omaha', 'ponca'], biome: 'town', near: ['macy', 'walthill', 'winnebago', 'santee', 'blackbird', 'neligh', 'niobrara'], nations: ['Omaha', 'Ho-Chunk', 'Ponca', 'Santee Dakota'] },
+  { name: 'the planted forest', wander: 'forest', places: ['halsey'], biome: 'forest' },
+  { name: 'the Sandhills', wander: 'sandhills', places: ['sandhills', 'thedford', 'dismal'], biome: 'dunes', near: ['hudsonmeng', 'fortrob', 'agate', 'alliance'], nations: ['Lakota'] },
+  { name: 'the Loup valleys', wander: 'loup', places: ['loup', 'brokenbow'], biome: 'river', near: ['genoa'], nations: ['Pawnee'] },
+  { name: 'the Platte', wander: 'platte', places: ['platte', 'kingsley', 'lexington'], biome: 'river', near: ['republican', 'northplatte'], nations: ['Pawnee'] },
+  { name: 'the farm country', wander: 'pivots', places: ['columbus', 'mainstreet', 'archway'], biome: 'fields', near: ['genoa', 'bigblue'], nations: ['Pawnee', 'Otoe-Missouria'] },
+  { name: 'toward the river', wander: 'bluffs', places: ['capitol', 'nebraskacity', 'omaha', 'ponca'], biome: 'town', near: ['macy', 'walthill', 'winnebago', 'santee', 'blackbird', 'neligh', 'niobrara'], nations: ['Omaha', 'Ho-Chunk', 'Ponca', 'Santee Dakota'] },
 ];
 const STOPS = 12, LVL = +(root.HALSEY_LVL || .72);   // how fast thresholds climb per stop
 const regionAt = i => REGIONS[Math.min(REGIONS.length - 1, Math.floor(i / STOPS * REGIONS.length))];
@@ -271,7 +271,7 @@ function go(G, node) {
   if (node.kind === 'holdout') W.held = true;
   if (node.teller) W.met.push(node.teller);
   const d = 3 + Math.floor(G.r() * 7); G.me.days += d;
-  if (W.i > 1) G.standing = Math.min(K.MAX_STANDING, G.standing + 1);   // a night on the road: walking restores a little
+  if (W.i > 1 && !G.wander) G.standing = Math.min(K.MAX_STANDING, G.standing + 1);   // a night on the road restores a little; with the Wander, resting is the shelter's job
   if (G.me.days > 365 * (G.me.age - G.me.startAge + 1)) G.me.age++;
   return node;
 }

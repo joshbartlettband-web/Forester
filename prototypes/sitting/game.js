@@ -357,9 +357,9 @@ const KEEPS = {
   logcabin:  { name: 'Log Cabin', text: 'Retained Spare stories give +7 Weight instead of +4.', block: 'logcabin', spare: () => 7 },
   geese:     { name: 'Flying Geese', text: 'Chain gives +7 Weight instead of +4.', block: 'geese', chain: () => 7 },
   pinwheel:  { name: 'Pinwheel', text: 'Repeat copies every other event in the telling.', block: 'pinwheel', repeatAll: true },
-  bearpaw:   { name: 'Bear’s Paw', text: 'Unanswered doubts cost credibility, never standing.', block: 'bearpaw', doubtCostsStanding: false },
-  lonestar:  { name: 'Lone Star', text: 'Rare stories cost 1 less trust.', block: 'lonestar', cost: (c, n) => c.rare ? Math.max(0, n - 1) : n },
-  churndash: { name: 'Churn Dash', text: '+1 trust on the first day of every sitting.', block: 'churndash', firstDayTrust: n => n + 1 },
+  bearpaw:   { name: 'Bear’s Paw', text: 'Unanswered doubts cost cred, never standing.', block: 'bearpaw', doubtCostsStanding: false },
+  lonestar:  { name: 'Lone Star', text: 'Rare stories cost 1 less reputation.', block: 'lonestar', cost: (c, n) => c.rare ? Math.max(0, n - 1) : n },
+  churndash: { name: 'Churn Dash', text: '+1 reputation on the first day of every sitting.', block: 'churndash', firstDayTrust: n => n + 1 },
   dresden:   { name: 'Dresden Plate', text: 'Small talk gets +4 Weight.', block: 'dresden', weight: (c, w) => c.small ? w + 4 : w },
   drunkard:  { name: 'Drunkard’s Path', text: 'Risk never costs standing, but gives only +3 Weight.', block: 'drunkard', risk: () => 3, riskSafe: true },
 };

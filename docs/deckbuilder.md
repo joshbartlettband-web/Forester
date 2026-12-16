@@ -194,3 +194,12 @@ The owner's direction: back away from the map and the fixed cast. The project's 
 - **Drift: stories you don't tell change.** From the second sitting a story sits in your deck untold, it may shift. It can grow in the telling (+1 Vivid, −1 Weight), fade (Weight ×0.7), move to another place, slide to another era, go strange (Strange and Risk, +3 Weight), change shape (another event), forget who told it, or pick up someone you met. The card keeps every change, with old words struck through in red. Telling a story settles it. About 0.4 stories drift per sitting.
 - **The collector.** Generated, any age. They get older as the days pass. What they tell, they become: tell three or more of one kind and the most-told theme names them ("someone who reads the river"). A teller whose reservation is about what you've become has heard of you, and starts with it answered (about 1 sitting in 10). What each teller says about you is kept and read at the end. When a Survey ends, the collector joins the pool: a later collector may meet them on the road, telling the stories they kept.
 - **Balance** (`tools/playtest/walk-bot.js`, 800 runs): thresholds climb 0.72 of a map column per stop, and a night on the road restores 1 standing. About 17% of runs are struck (the map game: about 18%), the bridge is won about 60% of the time, and the ranks spread from Entered to Bound into the record (walk ranks: 2000, 2800, 3400, 4000).
+
+## Simpler cards, new words (Dec 16)
+
+The owner's direction: the mechanics are fine, but the flavor text and pictures were too much to fit on a card.
+
+- **Card faces** now show only the cost, title, event with its rule, theme · place · era, and Weight × Vivid. The quote, the picture, drift notes and real-history facts appear when you hold a card (phone) or point at it (computer).
+- **Reputation** replaces trust as what you spend each day ("Rep" on phones). **Cred** replaces credibility as what you win against a teller's threshold.
+- The Recorder still says "Credibility" in its formal machine voice. Its voice clips would need re-rendering to change.
+- Open: cred as a currency spent across the run (see the reply of Dec 16).

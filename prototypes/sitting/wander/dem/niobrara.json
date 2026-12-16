@@ -1,0 +1,9 @@
+{
+ "min_m": 689.72,
+ "max_m": 752.09,
+ "ground_m": 1000.0,
+ "px": 192,
+ "lat": 42.89,
+ "lon": -100.31,
+ "source": "USGS 3D Elevation Program (3DEP), public domain"
+}

@@ -1,0 +1,63 @@
+# The Wander, in Blender
+
+Scripts that build each Wander biome as a gray-box you refine by hand, then export for the phone. They're written for Blender 4.2 or newer and tested headless on Blender 5.3.
+
+| File | Runs in | What it does |
+|---|---|---|
+| `fetch_dem.py` | plain Python (numpy, Pillow) | Fetches real elevation from USGS 3DEP for each biome's spot in `biomes.json`. Writes `prototypes/sitting/wander/dem/<biome>.png` (16-bit) and `.json` (the real meters). |
+| `halsey_kit.py` | Blender | The prop kit: 27 low-poly gray props (pine, cedar, cottonwood, windmill, pivot, elevator, lookout, crane…) in the `kit` collection. |
+| `halsey_build.py` | Blender | Builds one biome: terrain, path and forks, water, slots, scatter. |
+| `halsey_export.py` | Blender | Checks the phone budget, then exports `prototypes/sitting/wander/<biome>.glb`. |
+
+The biomes, their facts and their dangers are in `prototypes/sitting/wander/biomes.json`, shared with the game. The `.blend` files are in `art/wander/`.
+
+## Refining a biome
+
+1. Open `art/wander/<biome>.blend`.
+2. **Props:** edit anything in the `kit` collection, keeping its name. Rebuilding keeps your edits, and the scatter and landmarks pick them up.
+3. **Where things grow:** each kit has a density attribute on the terrain, `d_pine`, `d_tuft` and so on. Paint it in Weight Paint mode: select the terrain, pick the attribute in Object Data > Attributes. Or change Density Max in the `scatter.<kit>` object's Geometry Nodes.
+4. **Slots:** the empties in the `slots` collection are where the game puts things each run: `spawn`, `exit.0`–`exit.2`, `person`, `find.0`–`find.2`, `landmark`, `hazard.0`–`hazard.1`, `shelter`, `minigame`. Move them anywhere. Their custom properties are read by the game:
+   - `halsey_kind` and `halsey_radius` (how close you must walk)
+   - `halsey_id` on a find pins one particular find from `biomes.json` to that spot
+   - `halsey_prop` on the landmark names the kit prop shown there
+5. **Ground:** sculpt or edit the terrain freely. Keep the paths and slot pads walkable: the game walks you over the terrain and won't climb steep slopes or wade deep water.
+6. **Export:** in the Text Editor, open `halsey_export.py`, set `OUT` to `../../prototypes/sitting/wander/<biome>.glb` (relative to the .blend), and Run Script. It refuses to export over budget and tells you what's heavy.
+
+## Rebuilding from scratch (headless)
+
+```
+python3 tools/blender/fetch_dem.py sandhills
+blender -b -P tools/blender/halsey_build.py -- --biome sandhills --save art/wander/sandhills.blend --export prototypes/sitting/wander/sandhills.glb
+```
+
+Options: `--seed N` lays out a different path and slots. `--keep-slots` leaves your hand-placed slot empties where they are.
+
+## The budget
+
+The game runs this on a mid-range phone at 30 frames a second, under the ink-print shader:
+
+| Limit | Value |
+|---|---|
+| Triangles | 80,000 at most; it warns from 60,000 |
+| Meshes | 40 at most, one draw call each |
+| Material | one, `ink`, using the vertex color |
+| File size | 5 MB at most |
+
+Color is only gray: the game prints brightness in the inks of the hour (dawn, day, gold, night), so light parts print pale and dark parts print in the darkest ink.
+
+Grass in the file is sparse on purpose. The game adds its own cheap grass around you, which costs nothing to download.
+
+Draco compression is off. If your Blender has it, the export is smaller, but the game would then need the Draco decoder; ask before turning it on.
+
+## The biomes built so far
+
+| Biome | Real relief in the patch | Triangles | File |
+|---|---|---|---|
+| The planted forest (Halsey) | 38 m over 0.8 km | 44,105 | 3.2 MB |
+| The Sandhills (near Thedford) | 45 m over 1.2 km | 46,006 | 3.8 MB |
+| The Loup valleys (near Burwell) | 18 m over 1.0 km | 31,579 | 2.5 MB |
+| The Platte (near Gibbon) | 5 m over 1.2 km | 33,259 | 2.7 MB |
+| The farm country (near York) | 18 m over 1.4 km | 25,823 | 2.0 MB |
+| The Missouri bluffs (Ponca) | 82 m over 1.0 km | 43,625 | 3.7 MB |
+
+The six off-route biomes are built too (`.blend` only): Pine Ridge, shortgrass and badlands, Niobrara, Rainwater Basin, Loess Canyons, and the salt marshes at Lincoln. Export them once routes branch to them.
