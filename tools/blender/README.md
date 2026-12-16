@@ -8,6 +8,7 @@ Scripts that build each Wander biome as a gray-box you refine by hand, then expo
 | `halsey_kit.py` | Blender | The prop kit: 27 low-poly gray props (pine, cedar, cottonwood, windmill, pivot, elevator, lookout, crane…) in the `kit` collection. |
 | `halsey_build.py` | Blender | Builds one biome: terrain, path and forks, water, slots, scatter. |
 | `halsey_export.py` | Blender | Checks the phone budget, then exports `prototypes/sitting/wander/<biome>.glb`. |
+| `glb_to_json.py` | Python | Converts .glb to embedded glTF (`<biome>.json`) for publishing; the artifact host won't serve .glb. The game tries `.json` first, then `.glb`. |
 
 The biomes, their facts and their dangers are in `prototypes/sitting/wander/biomes.json`, shared with the game. The `.blend` files are in `art/wander/`.
 

@@ -9,6 +9,8 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RM = matchMedia('(prefer
 let THREE;
 
 function loadGLB(url) { return new Promise((res, rej) => new THREE.GLTFLoader().load(url, res, undefined, rej)); }
+/* the published game carries each biome as embedded glTF (.json); a local checkout has the .glb */
+async function loadBiome(url) { try { return await loadGLB(url.replace(/\.glb$/, '.json')); } catch (e) { return loadGLB(url); } }
 const texCache = {};
 function inkTex(src) {      // your drawings are ink on white: the paper becomes clear, the ink stays; cutouts keep their alpha
   return texCache[src] || (texCache[src] = new Promise(res => { const im = new Image(); im.onload = () => {
@@ -22,7 +24,7 @@ const mixHex = (a, b, t) => { const A = new THREE.Color(a), B = new THREE.Color(
 async function mount(cv, opt) {
   THREE = root.THREE; if (!THREE || !THREE.GLTFLoader) throw new Error('no 3D');
   const HW = root.HWALK, R = HW.rng(opt.seed || 1);
-  const gltf = await loadGLB(opt.url);
+  const gltf = await loadBiome(opt.url);
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'low-power' });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 9 / 16, .3, 700);
   const world = gltf.scene; scene.add(world);

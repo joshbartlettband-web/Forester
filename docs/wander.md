@@ -56,4 +56,4 @@ Nebraska's four ecoregions (tallgrass, mixed-grass, Sandhills, shortgrass), and 
 
 ## Building it
 
-`tools/blender/README.md`. The game reads `prototypes/sitting/wander/<biome>.glb` plus `biomes.json`. `wander-rules.js` decides what happens, and `wander.js` draws it.
+`tools/blender/README.md`. The game reads `prototypes/sitting/wander/<biome>.glb` plus `biomes.json` (the published copy carries each model as `<biome>.json`, made with `tools/blender/glb_to_json.py`). `wander-rules.js` decides what happens, and `wander.js` draws it.
