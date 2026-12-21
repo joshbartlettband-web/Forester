@@ -179,6 +179,12 @@ def get(name):
     """The kit object called name, built if it isn't in the file yet (your hand edits are kept)."""
     ob = bpy.data.objects.get(name)
     if ob: return ob
+    import halsey_flora as FL                                    # trees, plants and landmarks are drawn there
+    made = FL.TREES.get(name) or FL.SMALL.get(name) or FL.LANDMARKS.get(name)
+    if made:
+        ob = FL.mesh(name, made()); c = bpy.data.collections.get(KIT)
+        if not c: c = bpy.data.collections.new(KIT); bpy.context.scene.collection.children.link(c)
+        c.objects.link(ob); ob.hide_render = True; return ob
     if name not in BUILDERS: raise KeyError(f"no kit builder for {name!r}")
     ob = BUILDERS[name](); ob.name = name
     return ob

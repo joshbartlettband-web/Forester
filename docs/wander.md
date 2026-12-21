@@ -63,6 +63,15 @@ Everyone you meet is a 3D figure built from one kit: one skeleton, 49 parts (hai
 
 Crane, meadowlark, bison, coyote, jackrabbit, pronghorn and box turtle, each only in the biomes where it belongs (`RANGE` in `animals.js`). They graze, look up, and run or fly if you come too close. Seeing one adds a Field Guide page with a sourced fact. They cost no daylight and change no odds.
 
+## The land
+
+- **Ground:** worn wheel tracks along the roads, bare sand on the dunes, crop rows in the farm country, needle litter under the pines, wet banks by the rivers, cloud shadows passing over.
+- **Sky:** drifting clouds, a low sun in the southwest, a moon and stars at night, a storm that builds in the west, and the far country on the horizon in the outline of that part of the state.
+- **What grows there:** ponderosa and redcedar, cottonwood, bur oak. Then, sown fresh each walk: seedlings, stumps and logs in the planted forest; yucca, sunflowers, prickly pear and blowout penstemon in the Sandhills; cattails and milkweed on the rivers; standing corn and bales in the farm country; bluestem and coneflowers on the bluffs. Fences and line poles where they'd be.
+- Trees stop you, and you go around. Plants don't. None of it changes the odds.
+
+`land.js` draws all of this. The models come from `tools/blender/halsey_flora.py`.
+
 ## The picture
 
 - Shadows, a pen line around shapes, grass that bends in the wind and around your legs, water, smoke and falling weather.

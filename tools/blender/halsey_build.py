@@ -10,10 +10,11 @@ What it makes (Blender: X east, Y north, Z up; the player starts at the south ed
                patch `size` meters across and exaggerated by `relief`; procedural if there's no DEM yet.
                Gray vertex color: path pale, slopes and hollows darker. Float attributes d_<kit> hold the
                scatter density (0..1), painted from the rules in biomes.json; paint them by hand to move things.
-  path         a pale ribbon from the start to a fork, then one branch to each exit.
+  path         a ribbon from the start to a fork, then one branch to each exit. The game doesn't draw the ribbon:
+               it wears two soft tracks into the ground where the ribbon lies, so move or widen it freely.
   water        a flat ribbon at the river's level, if the biome has a river.
   scatter.<kit> one object per kit: Geometry Nodes scatters the kit prop over the terrain by d_<kit> and
-               realizes it, so each kit exports as ONE mesh (one draw call on the phone).
+               realizes it. The export sends only the places; the game plants them from flora.glb.
   slots        empties the game fills each run: spawn, exit.0-2, person, find.0-2, landmark, hazard.0-1,
                minigame, shelter. Custom properties (exported as glTF extras): halsey_kind, halsey_slot,
                halsey_radius; landmarks also halsey_prop. Move them anywhere; set halsey_id on a find to pin
@@ -167,7 +168,7 @@ def build(biome, seed=7, keep_slots=False):
     for j in range(N):
         for i in range(N):
             a = j * (N + 1) + i; bm.faces.new((bv[a], bv[a + 1], bv[a + N + 2], bv[a + N + 1]))
-    bm.to_mesh(me); bm.free()
+    bm.to_mesh(me); bm.free(); me.shade_smooth()
     terrain = bpy.data.objects.new("terrain", me); coll("wander").objects.link(terrain)
     me.materials.append(KIT.ink_material())
     # shade: pale path and sand, darker slopes and hollows
@@ -197,11 +198,10 @@ def build(biome, seed=7, keep_slots=False):
             if "near_water" in rule: d *= (1 - smooth(rule["near_water"] * .6, rule["near_water"], abs(x - river["x"](y)))) if river else 0
             if river and abs(x - river["x"](y)) < river["w"] * .5 and not rule.get("on_sandbar"): d = 0
             if rule.get("on_sandbar"): d = d if (river and abs(x - river["x"](y)) < river["w"] * .45 and v.co.z > water_level - .1) else 0
-            if "rows" in rule: d *= 1.0 if (x / rule["rows"]) % 1 < .18 else 0.0
             if "slope_max" in rule and (1 - nrm[idx]) > rule["slope_max"]: d = 0
             if "slope_min" in rule and (1 - nrm[idx]) < rule["slope_min"]: d *= .2
             a.data[idx].value = d
-    terrain["halsey_biome"] = biome; terrain["halsey_size"] = S
+    terrain["halsey_biome"] = biome; terrain["halsey_size"] = S; terrain["halsey_grid"] = N
     if water_level is not None: terrain["halsey_water"] = round(water_level, 2)
 
     # path ribbon and water
@@ -266,8 +266,8 @@ def scatter(terrain, rule, seed):
     out = N.new("NodeGroupOutput"); ter = N.new("GeometryNodeObjectInfo"); ter.inputs["Object"].default_value = terrain; ter.transform_space = "RELATIVE"
     dens = N.new("GeometryNodeInputNamedAttribute"); dens.data_type = "FLOAT"; dens.inputs["Name"].default_value = f"d_{rule['kit']}"
     dist = N.new("GeometryNodeDistributePointsOnFaces"); dist.distribute_method = "POISSON"
-    small = rule["kit"] in ("tuft", "yucca", "crane")
-    dist.inputs["Distance Min"].default_value = .35 if small else 2.2
+    small = rule["kit"] in ("tuft", "yucca", "crane"); big = rule["kit"] in ("oak", "cottonwood", "birch")
+    dist.inputs["Distance Min"].default_value = .35 if small else 6.5 if big else 2.6
     dist.inputs["Density Max"].default_value = rule["density"]; dist.inputs["Seed"].default_value = seed
     kob = N.new("GeometryNodeObjectInfo"); kob.inputs["Object"].default_value = kit
     inst = N.new("GeometryNodeInstanceOnPoints")
@@ -281,6 +281,7 @@ def scatter(terrain, rule, seed):
     L.new(inst.outputs["Instances"], real.inputs["Geometry"]); L.new(real.outputs["Geometry"], out.inputs["Geometry"])
     me = bpy.data.meshes.new(f"scatter.{rule['kit']}")
     ob = bpy.data.objects.new(f"scatter.{rule['kit']}", me); coll("wander").objects.link(ob)
+    if "rows" in rule: ob["halsey_rows"] = rule["rows"]              # hand-planted: the export pulls each tree onto its row
     mod = ob.modifiers.new("scatter", "NODES"); mod.node_group = ng
     me.materials.append(KIT.ink_material())
     return ob

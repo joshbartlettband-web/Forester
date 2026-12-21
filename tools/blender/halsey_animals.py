@@ -31,7 +31,7 @@ def bird(name, body, neck, legs, wing, beak, tail, tones):
     yb, yf, z, a, b = body; hx, hy, hz, hr = neck; lx, lz, lr = legs; span, chord = wing
     B = sides([("root", (0, 0, 0), (0, .1, 0), None), ("body", (0, yb * .4, z), (0, yf, z + b * .3), "root"), ("neck", (0, yf, z + b * .3), (0, lerp(yf, hy, .5), lerp(z, hz, .55)), "body"), ("neck2", (0, lerp(yf, hy, .5), lerp(z, hz, .55)), (0, hy, hz), "neck"), ("head", (0, hy, hz), (0, hy - beak, hz), "neck2"),
         ("tail", (0, yb, z), (0, yb + .15, z - .05), "body"),
-        ("wingL", (a * .7, yf * .4, z + b * .6), (a + span * .42, yf * .4, z + b * .6), "body"), ("tipL", (a + span * .42, yf * .4, z + b * .6), (a + span, yf * .4 + .05, z + b * .6), "wingL"), ("legL", (lx, yb * .1, lz), (lx, yb * .1 + .01, lz * .52), "body"), ("shinL", (lx, yb * .1 + .01, lz * .52), (lx, yb * .1, .01), "legL")])
+        ("wingL", (a * .88, yf * .4, z + b * .1), (a + span * .42, yf * .4, z + b * .1), "body"), ("tipL", (a + span * .42, yf * .4, z + b * .1), (a + span, yf * .4 + .05, z + b * .1), "wingL"), ("legL", (lx, yb * .1, lz), (lx, yb * .1 + .01, lz * .52), "body"), ("shinL", (lx, yb * .1 + .01, lz * .52), (lx, yb * .1, .01), "legL")])
     bw = {"body": 1}; t = tones; P = Part()
     P.add(loft([ring((0, yb, z - b * .1), a * .25, b * .25, {"body": .6, "tail": .4}, t["back"]), ring((0, yb * .6, z), a * .8, b * .85, bw, t["back"]), ring((0, 0, z), a, b, bw, t["back"]), ring((0, yf * .7, z + b * .1), a * .72, b * .8, bw, t["back"]), ring((0, yf * 1.1, z + b * .5), a * .34, b * .42, {"body": .5, "neck": .5}, t["neck"])], 10, 3, front=(0, 0, -1), tone=lambda u, th: t["belly"] if abs(th) < 1.0 else (t.get("breast") if u > .72 and abs(th) < 1.6 and t.get("breast") else None)))
     P.add(loft([ring((0, yf * .9, z + b * .35), a * .40, b * .44, {"body": .5, "neck": .5}, t["neck"]), ring((0, lerp(yf, hy, .35), lerp(z + b * .4, hz, .3)), hr * .85, hr * .9, {"neck": 1}, t["neck"]), ring((0, lerp(yf, hy, .75), lerp(z + b * .4, hz, .72)), hr * .66, hr * .72, {"neck": .2, "neck2": .8}, t["neck"]), ring((0, hy, hz - hr * .3), hr * .72, hr * .8, {"neck2": .4, "head": .6}, t["neck"])], 8, 2))
@@ -40,9 +40,9 @@ def bird(name, body, neck, legs, wing, beak, tail, tones):
     # tail: a fan, or for a crane the drooping bustle
     P.add(flat([[(x * a * w, yb * k, z - d) for x in (-1, -.4, .4, 1)] for k, w, d in ((.86, .45, -.02), (tail[0], tail[1], tail[2]), (tail[3], tail[4], tail[5]))], {"tail": 1}, lambda i, j: t["tail"]))
     # wing: arm and hand panels, folded against the body in the rest clips by rotation
-    X = lambda u: a * .7 + span * u; rows = []
+    X = lambda u: a * .88 + span * u; rows = []
     for i in range(9):
-        u = i / 8; ch = chord * (1 - .10 * u - .55 * max(0, u - .55) ** 1.4 * 2.0); lead = -chord * (.30 + .10 * S(u * math.pi)) + chord * .25 * max(0, u - .5); rows.append([(X(u), yf * .4 + lead + ch * v, z + b * .6 + .02 * S(v * math.pi)) for v in (0, .35, .72, 1.0 + (.10 if i % 2 and u > .5 else 0))])
+        u = i / 8; ch = chord * (1 - .10 * u - .55 * max(0, u - .55) ** 1.4 * 2.0); lead = -chord * (.30 + .10 * S(u * math.pi)) + chord * .25 * max(0, u - .5); rows.append([(X(u), yf * .4 + lead + ch * v, z + b * .1 + b * .13 * S(v * math.pi)) for v in (0, .35, .72, 1.0 + (.10 if i % 2 and u > .5 else 0))])
     W = flat(rows, lambda i, j: {"wingL": 1 - min(1, max(0, (i / 8 - .34) / .16)), "tipL": min(1, max(0, (i / 8 - .34) / .16))}, lambda i, j: t["quill"] if j == 2 or i >= 6 else t["wing"]); P.add(W.both())
     L = Part(); L.add(loft([ring((lx, yb * .1, lz + b * .25), lr * 3.2, lr * 3.6, {"body": .5, "legL": .5}, t["belly"]), ring((lx, yb * .1, lz * .80), lr * 1.6, lr * 1.8, {"legL": 1}, t["belly"]), ring((lx, yb * .1 + .01, lz * .53), lr * 1.25, lr * 1.25, {"legL": .5, "shinL": .5}, .15), ring((lx, yb * .1, .015), lr * .8, lr * .8, {"shinL": 1}, .15)], 6, 1))
     for an in (-.5, 0, .5, math.pi): L.add(rod((lx, yb * .1, .012), (lx + S(an) * lz * .16, yb * .1 - C(an) * lz * .16, .006), lr * .6, {"shinL": 1}, .15, 4, lr * .2))
@@ -50,8 +50,8 @@ def bird(name, body, neck, legs, wing, beak, tail, tones):
 
 CRANE = bird("crane", (.42, -.20, .74, .135, .15), (0, -.40, 1.16, .046), (.055, .66, .013), (.92, .40), .175, (1.05, .85, .10, 1.28, .55, .30), dict(back=.60, belly=.72, neck=.70, head=.62, crown=.98, cheek=.95, tail=.42, wing=.62, quill=.22))
 LARK = bird("lark", (.075, -.055, .115, .038, .042), (0, -.075, .185, .023), (.015, .085, .0035), (.17, .085), .052, (1.3, .55, .012, 1.9, .5, .030), dict(back=.38, belly=1.0, breast=.10, neck=.92, head=.40, crown=.85, cheek=.98, tail=.75, wing=.42, quill=.26))
-def folded(k=1.0):       # wings laid back along the body
-    return {"wingL": (48 * k, 16 * k, 80 * k), "wingR": (48 * k, -16 * k, -80 * k), "tipL": (0, 0, 8 * k), "tipR": (0, 0, -8 * k)}
+def folded(k=1.0):       # wings shut: swung back along the flanks, trailing edge uppermost, and drawn in to the size of the body
+    return {"wingL": (74 * k, 0, 86 * k), "wingR": (74 * k, 0, -86 * k), "%wingL": 1 - .45 * k, "%wingR": 1 - .45 * k}
 def b_idle(t): p = t * TAU; k = S(p); return {**folded(), "neck": (2 * k, 0, 6 * S(p * 2)), "neck2": (0, 0, 10 * S(p + .5)), "head": (3 * S(p * 2), 0, 22 * S(p) + 8 * S(p * 3)), "body": (1.2 * S(p * 2), 0, 0), "tail": (3 * S(p * 4), 0, 0)}
 def b_peck(t):
     p = t * TAU; d = min(1, 3.2 * max(0, S(p) + .35)); d = d * d * (3 - 2 * d); q = d * up(S(p * 7)); return {**folded(), "body": (24 * d, 0, 0), "neck": (62 * d + 9 * q, 0, 8 * S(p * 2)), "neck2": (44 * d, 0, 0), "head": (-14 * d + 10 * q, 0, 14 * (1 - d) * S(p)), "tail": (-14 * d, 0, 0), "legL": (-24 * d, 0, 0), "legR": (-24 * d, 0, 0)}
@@ -62,8 +62,8 @@ def b_walk(t):
 def b_fly(t):
     p = t * TAU; f = S(p); return {"body": (10, 0, 0), "@body": (0, 0, -.05 * f), "neck": (62, 0, 0), "neck2": (12, 0, 0), "head": (-60, 0, 0), "wingL": (0, -34 * f - 4, 0), "wingR": (0, 34 * f + 4, 0), "tipL": (0, -26 * S(p - .9) + 2, 0), "tipR": (0, 26 * S(p - .9) - 2, 0), "legL": (78, 0, 0), "legR": (78, 0, 0), "shinL": (4, 0, 0), "shinR": (4, 0, 0), "tail": (8, 0, 0)}
 def b_dance(t):         # bow, then leap with the wings thrown open, as cranes do on the Platte in March
-    p = t * TAU; bow = up(S(p)) ** 1.4; hop = up(S(p + math.pi)) ** 1.2; f = S(p * 5) * hop; w = folded(1 - min(1, hop * 1.8 + bow * .35)); o = {k: (v[0], v[1], v[2]) for k, v in w.items()}
-    o["wingL"] = (o["wingL"][0], o["wingL"][1] - 38 * hop - 24 * f, o["wingL"][2]); o["wingR"] = (o["wingR"][0], o["wingR"][1] + 38 * hop + 24 * f, o["wingR"][2]); o["tipL"] = (0, o["tipL"][1] - 18 * f, o["tipL"][2]); o["tipR"] = (0, o["tipR"][1] + 18 * f, o["tipR"][2])
+    p = t * TAU; bow = up(S(p)) ** 1.4; hop = up(S(p + math.pi)) ** 1.2; f = S(p * 5) * hop; w = folded(1 - min(1, hop * 1.8 + bow * .35)); o = dict(w)
+    o["wingL"] = (o["wingL"][0], o["wingL"][1] - 38 * hop - 24 * f, o["wingL"][2]); o["wingR"] = (o["wingR"][0], o["wingR"][1] + 38 * hop + 24 * f, o["wingR"][2]); o["tipL"] = (0, -18 * f, 0); o["tipR"] = (0, 18 * f, 0)
     return {**o, "@body": (0, 0, .42 * hop - .05 * bow), "body": (22 * bow - 24 * hop, 0, 0), "neck": (52 * bow - 12 * hop, 0, 0), "neck2": (34 * bow - 14 * hop, 0, 0), "head": (6 * bow - 34 * hop, 0, 0), "legL": (-18 * bow - 26 * hop, 0, 0), "legR": (-22 * bow + 18 * hop, 0, 0), "shinL": (52 * hop, 0, 0), "shinR": (24 * hop, 0, 0)}
 def b_call(t): p = t * TAU; k = min(1, 4 * up(S(p))); q = k * S(p * 9); return {**folded(), "body": (-14 * k, 0, 0), "neck": (-10 * k, 0, 0), "neck2": (-8 * k, 0, 0), "head": (-28 * k + 5 * q, 0, 0), "tail": (6 * q, 0, 0)}
 

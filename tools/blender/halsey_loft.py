@@ -144,7 +144,7 @@ def armature(name, bones, coll):
 
 def clip(arm, name, frames, fn, step=2):
     """A looping (or one-shot) clip. fn(t), t in 0..1, returns {bone: (rx, ry, rz)} in degrees about the armature's own
-    axes, plus optional {"@bone": (dx, dy, dz)} offsets. +rx tips an upright thing forward and swings a hanging one back."""
+    axes, plus optional {"@bone": (dx, dy, dz)} offsets and {"%bone": size}. +rx tips an upright thing forward and swings a hanging one back."""
     if not arm.animation_data: arm.animation_data_create()
     act = bpy.data.actions.new(name); arm.animation_data.action = act; act.use_fake_user = True
     rest = {b.name: b.matrix_local.to_3x3() for b in arm.data.bones}; prev = {}
@@ -159,9 +159,11 @@ def clip(arm, name, frames, fn, step=2):
             d = pose.get("@" + pb.name)
             if d is not None or pb.parent is None:
                 pb.location = B.inverted() @ Vector(d or (0, 0, 0)); pb.keyframe_insert("location", frame=fr)
+            z = pose.get("%" + pb.name)
+            if z is not None: pb.scale = (z, z, z); pb.keyframe_insert("scale", frame=fr)
     tr = arm.animation_data.nla_tracks.new(); tr.name = name; st = tr.strips.new(name, 0, act); st.name = name
     arm.animation_data.action = None
-    for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
+    for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
 
 def export(path, colls):
     for o in bpy.context.view_layer.objects: o.select_set(False)

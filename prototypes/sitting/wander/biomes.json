@@ -6,7 +6,7 @@
       "name": "The planted forest", "ecoregion": "Sandhills", "route": true,
       "dem": { "lat": 41.86, "lon": -100.33, "km": 0.8 }, "size": 220, "relief": 1.5,
       "terrain": { "style": "rolling", "amp": 6, "scale": 0.012 },
-      "scatter": [ { "kit": "pine", "density": 0.012, "rows": 3.4, "min_path": 6 }, { "kit": "cedar", "density": 0.002, "min_path": 8 }, { "kit": "tuft", "density": 0.048, "min_path": 2.5 } ],
+      "scatter": [ { "kit": "pine", "density": 0.016, "rows": 5.5, "min_path": 6 }, { "kit": "cedar", "density": 0.002, "min_path": 8 }, { "kit": "tuft", "density": 0.048, "min_path": 2.5 } ],
       "landmarks": [ "lookout", "nursery-shed" ],
       "finds": [
         { "id": "seedling-tag", "title": "A seedling tag on a wire", "theme": "Work", "fact": "The forest near Halsey was planted by hand from 1902, from seedlings grown at the Bessey Nursery, which still grows trees.", "src": "History Nebraska; USDA Forest Service" },

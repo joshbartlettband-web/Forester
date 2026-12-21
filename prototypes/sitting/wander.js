@@ -1,6 +1,7 @@
 /* The Wander, drawn: a biome you walk in portrait, loaded from the files the Blender scripts export (tools/blender).
    In it: you (people.js), whoever's on the road, the tellers waiting at the ways out, the animals that live there
    (animals.js), grass that moves in the wind and parts around your legs, weather, long shadows as the day goes.
+   land.js draws the ground, the sky and the plants.
    inkpass.js prints all of it in the inks of the hour with a pen line round everything solid.
    Tap the ground to walk there; drag to turn. Walk up to something and the game asks what you'll do
    (wander-rules.js decides what happens). If a phone can't keep up, the picture steps down a level (LEVELS).
@@ -28,19 +29,17 @@ const LEVELS = [{ dpr: 1.5, grass: 1, shadow: true }, { dpr: 1.15, grass: .6, sh
 
 async function mount(cv, opt) {
   THREE = root.THREE; if (!THREE || !THREE.GLTFLoader) throw new Error('no 3D');
-  const HW = root.HWALK, HP = root.HPEOPLE, HA = root.HANIMALS, R = HW.rng(opt.seed || 1), biome = opt.biome || (opt.url.match(/([\w-]+)\.glb$/) || [])[1];
-  const [gltf] = await Promise.all([loadBiome(opt.url), HP.load('wander/people.glb')]);   // no people, no walk: the page falls back to the fork
+  const HW = root.HWALK, HP = root.HPEOPLE, HA = root.HANIMALS, HL = root.HLAND, R = HW.rng(opt.seed || 1), biome = opt.biome || (opt.url.match(/([\w-]+)\.glb$/) || [])[1];
+  const [gltf] = await Promise.all([loadBiome(opt.url), HP.load('wander/people.glb'), HL.load(loadBiome)]); HL.use(THREE);   // no people, no walk: the page falls back to the fork
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); renderer.info.autoReset = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 9 / 16, .25, 1000);
-  const world = gltf.scene, U = { t: { value: 0 }, wind: { value: 1 } }; scene.add(world);
+  const world = gltf.scene, U = { t: { value: 0 }, wind: { value: 1 }, shade: { value: 1 }, cam: { value: new THREE.Vector3() } }; scene.add(world);
   const ink = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const waterMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });     // water: pale lines of light sliding downstream
-  waterMat.onBeforeCompile = s => { s.uniforms.uT = U.t; s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vW;void main() {vW=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vW;uniform float uT;void main() {').replace('#include <color_fragment>', '#include <color_fragment>\nfloat rip=sin(vW.z*1.7+sin(vW.x*.33+uT*.5)*2.2+uT*.8)*sin(vW.x*.45-uT*.9+sin(vW.z*.21)*3.);diffuseColor.rgb=diffuseColor.rgb*(.82+.14*rip)+smoothstep(.80,.93,rip)*.42;'); };
-  let terrain = null; const slots = [], paths = [], statics = {};
+  let terrain = null; const slots = [], paths = [], given = {}; let landmark = null;
   world.traverse(o => {
-    if (o.isMesh) { const n = o.name + ' ' + (o.parent ? o.parent.name : ''); o.material = /water/.test(n) ? waterMat : ink; o.receiveShadow = true; o.castShadow = /scatter|landmark/.test(n) && !/tuft/.test(n);
-      if (/terrain/.test(n)) terrain = o; if (/path/.test(n)) paths.push(o); if (/tuft/.test(n)) statics.tuft = o; if (/crane/.test(n)) statics.crane = o; }
+    if (o.isMesh) { const n = o.name + ' ' + (o.parent ? o.parent.name : ''); o.material = ink; o.receiveShadow = true; o.castShadow = /landmark|belt/.test(n); if (/landmark/.test(n)) landmark = o; if (/water/.test(n)) { o.material = HL.waterMaterial(U); }
+      if (/terrain/.test(n)) terrain = o; if (/path/.test(n)) { paths.push(o); o.visible = false; } }
+    if (o.userData && o.userData.halsey_plants) given[o.userData.halsey_kit] = o.userData.halsey_plants;
     const k = o.userData && o.userData.halsey_kind;
     if (k) slots.push({ kind: k, slot: o.userData.halsey_slot ?? 0, id: o.userData.halsey_id, prop: o.userData.halsey_prop, radius: o.userData.halsey_radius || 6, pos: o.getWorldPosition(new THREE.Vector3()) });
   });
@@ -50,15 +49,13 @@ async function mount(cv, opt) {
   const S = tUD.halsey_size || 240, half = S / 2, WATER = tUD.halsey_water ?? -999;
 
   /* heights: binned from the terrain's own vertices (works after hand sculpting too) */
-  const GN = 128, G1 = GN + 1, hmap = new Float32Array(G1 * G1).fill(NaN), pmap = new Float32Array(G1 * G1);
+  const GN = tUD.halsey_grid || 128, G1 = GN + 1, hmap = new Float32Array(G1 * G1).fill(NaN);
   { const p = terrain.geometry.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(terrain.matrixWorld); const gx = Math.round((v.x + half) / S * GN), gz = Math.round((v.z + half) / S * GN);
       if (gx >= 0 && gx <= GN && gz >= 0 && gz <= GN) { const k = gz * G1 + gx; hmap[k] = isNaN(hmap[k]) ? v.y : Math.max(hmap[k], v.y); } }
     for (let pass = 0; pass < 6; pass++) for (let z = 0; z <= GN; z++) for (let x = 0; x <= GN; x++) { const k = z * G1 + x; if (!isNaN(hmap[k])) continue;
-      let s = 0, n = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz; if (xx < 0 || zz < 0 || xx > GN || zz > GN) continue; const q = hmap[zz * G1 + xx]; if (!isNaN(q)) { s += q; n++; } } if (n) hmap[k] = s / n; }
-    /* where feet have worn the grass away */
-    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-    for (const m of paths) { const q = m.geometry.attributes.position, ix = m.geometry.index; for (let i = 0; i < ix.count; i += 3) { a.fromBufferAttribute(q, ix.getX(i)); b.fromBufferAttribute(q, ix.getX(i + 1)); c.fromBufferAttribute(q, ix.getX(i + 2)); for (let k = 0; k < 8; k++) { const s = (k % 4) / 3, t = (k >> 2) * .5 * (1 - s); v.copy(a).multiplyScalar(1 - s - t).addScaledVector(b, s).addScaledVector(c, t).applyMatrix4(m.matrixWorld); const gx = Math.round((v.x + half) / S * GN), gz = Math.round((v.z + half) / S * GN); if (gx >= 0 && gx <= GN && gz >= 0 && gz <= GN) pmap[gz * G1 + gx] = 1; } } } }
+      let s = 0, n = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz; if (xx < 0 || zz < 0 || xx > GN || zz > GN) continue; const q = hmap[zz * G1 + xx]; if (!isNaN(q)) { s += q; n++; } } if (n) hmap[k] = s / n; } }
+  const map = HL.pathMap(paths, S); terrain.material = HL.groundMaterial(U, map, S, WATER, biome);      // where feet and wheels have worn the grass away
   const hAt = (x, z) => { const u = clamp((x + half) / S * GN, 0, GN - .001), w = clamp((z + half) / S * GN, 0, GN - .001), i = u | 0, j = w | 0, fx = u - i, fz = w - j, g = (a, b) => hmap[b * G1 + a] || 0;
     return (g(i, j) * (1 - fx) + g(i + 1, j) * fx) * (1 - fz) + (g(i, j + 1) * (1 - fx) + g(i + 1, j + 1) * fx) * fz; };
 
@@ -69,30 +66,31 @@ async function mount(cv, opt) {
   const press = root.HINK.make(THREE, renderer, { seed: opt.seed || 1, light: opt.light });
 
   /* ---------- grass: one patch that travels with you, each tuft rooted where it is ---------- */
-  const [gH, gTone, gThick] = GRASS[biome] || [.6, .5, .8], GL = 48, GMAX = Math.round(8200 * gThick); let grass = null;
-  { const hp = new Float32Array(G1 * G1 * 2); for (let i = 0; i < G1 * G1; i++) { hp[i * 2] = hmap[i] || 0; hp[i * 2 + 1] = pmap[i]; }
-    const rgba = new Float32Array(G1 * G1 * 4); for (let i = 0; i < G1 * G1; i++) { rgba[i * 4] = hp[i * 2]; rgba[i * 4 + 1] = hp[i * 2 + 1]; }
+  const [gH, gTone, gThick] = GRASS[biome] || [.6, .5, .8], GL = 42, GMAX = Math.round(6300 * gThick); let grass = null;
+  { const rgba = new Float32Array(G1 * G1 * 4); for (let i = 0; i < G1 * G1; i++) rgba[i * 4] = hmap[i] || 0;
     const tex = new THREE.DataTexture(rgba, G1, G1, THREE.RGBAFormat, THREE.FloatType); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
     const g = new THREE.InstancedBufferGeometry(), pos = [];
     for (let k = 0; k < 6; k++) { const a = k * 2.4 + 1, l = .05 + (k % 3) * .06, c = Math.cos(a), s = Math.sin(a), w = .034, h = .62 + ((k * 7) % 5) * .095, b = .16 + (k % 2) * .16; pos.push(c * l - s * w, 0, s * l + c * w, c * l + s * w, 0, s * l - c * w, c * (l + b), h, s * (l + b)); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const off = new Float32Array(GMAX * 2), va = new Float32Array(GMAX * 4);
     for (let i = 0; i < GMAX; i++) { off[i * 2] = R(); off[i * 2 + 1] = R(); va.set([R() * T2, .65 + R() * .75, .62 + R() * .80, R()], i * 4); }
     g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 2)); g.setAttribute('aV', new THREE.InstancedBufferAttribute(va, 4)); g.instanceCount = GMAX;
-    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uH: { value: tex }, uC: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector3() }, uT: U.t, uWind: U.wind, uSun: { value: SUN }, uL: { value: new THREE.Vector2(.5, .8) }, uTone: { value: gTone }, uHt: { value: gH }, uFog: { value: new THREE.Color() }, uFar: { value: new THREE.Vector2(26, 230) }, uLamp: { value: new THREE.Vector4() }, uWater: { value: WATER } },
-      vertexShader: `attribute vec2 aOff;attribute vec4 aV;uniform sampler2D uH;uniform vec2 uC,uL,uFar;uniform vec3 uP,uSun;uniform vec4 uLamp;uniform float uT,uWind,uTone,uHt,uWater;varying float vL,vF;
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uH: { value: tex }, uMap: { value: map.tex }, uShade: U.shade, uC: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector3() }, uT: U.t, uWind: U.wind, uSun: { value: SUN }, uL: { value: new THREE.Vector2(.5, .8) }, uTone: { value: gTone }, uHt: { value: gH }, uFog: { value: new THREE.Color() }, uFar: { value: new THREE.Vector2(26, 230) }, uLamp: { value: new THREE.Vector4() }, uWater: { value: WATER } },
+      vertexShader: `attribute vec2 aOff;attribute vec4 aV;uniform sampler2D uH,uMap;uniform float uShade;${HL.SHADE}uniform vec2 uC,uL,uFar;uniform vec3 uP,uSun;uniform vec4 uLamp;uniform float uT,uWind,uTone,uHt,uWater;varying float vL,vF;
         vec2 cell(vec2 i){return texture2D(uH,(i+.5)/${G1}.).xy;}
         vec2 ground(vec2 w){vec2 u=clamp((w+${half.toFixed(1)})/${(S / GN).toFixed(5)},0.,${GN - .01}),i=floor(u),f=u-i;return mix(mix(cell(i),cell(i+vec2(1.,0.)),f.x),mix(cell(i+vec2(0.,1.)),cell(i+1.),f.x),f.y);}
         void main(){vec2 w=uC+(fract(aOff-uC/${GL}.+.5)-.5)*${GL}.;vec2 g=ground(w);float hx=ground(w+vec2(1.2,0.)).x-g.x,hz=ground(w+vec2(0.,1.2)).x-g.x;
-          float s=1.-smoothstep(${(GL * .38).toFixed(1)},${(GL * .5).toFixed(1)},length(w-uC));s*=1.-smoothstep(.15,.5,g.y);s*=smoothstep(uWater+.08,uWater+.4,g.x);s*=1.-smoothstep(.7,1.2,length(vec2(hx,hz))/1.2);if(max(abs(w.x),abs(w.y))>${(half - 2).toFixed(1)})s=0.;
+          float s=1.-smoothstep(${(GL * .38).toFixed(1)},${(GL * .5).toFixed(1)},length(w-uC));float sd=(texture2D(uMap,w/${S.toFixed(1)}+.5).r-.5)*7.97;s*=max(smoothstep(-.1,1.1,sd),.42*(1.-smoothstep(-1.45,-1.1,sd)));s*=smoothstep(uWater+.08,uWater+.4,g.x);s*=1.-smoothstep(.7,1.2,length(vec2(hx,hz))/1.2);if(max(abs(w.x),abs(w.y))>${(half - 2).toFixed(1)})s=0.;
           float patchy=.72+.28*sin(w.x*.13+sin(w.y*.09)*2.)*sin(w.y*.17+1.3);float h=aV.y*uHt*s*patchy;
           float c=cos(aV.x),n=sin(aV.x),y=position.y;vec3 p=vec3(position.x*c-position.z*n,y,position.x*n+position.z*c);p.xz*=.55+.6*uHt;p*=vec3(min(s*2.,1.),1.,min(s*2.,1.));
           float gust=pow(.5+.5*sin(dot(w,vec2(.12,.05))-uT*1.5+sin(w.y*.07)*1.4),3.);float sway=(.06+.10*sin(uT*2.4+aV.w*6.3)+.42*gust)*uWind;
           vec3 o=vec3(w.x+p.x,g.x-.03+y*h,w.y+p.z);o.xz+=vec2(.94,.34)*sway*y*y*h;o.y-=sway*sway*y*h*.35;
           vec2 d=o.xz-uP.xz;float q=1.-smoothstep(.1,.85,length(d));o.xz+=normalize(d+1e-4)*q*y*.42;o.y-=q*y*h*.5;
           vec3 nn=normalize(vec3(-hx,1.2,-hz));float li=uL.x+uL.y*max(dot(nn,uSun),0.);float lm=uLamp.w*max(0.,1.-length(o-uLamp.xyz)/15.);
-          vL=uTone*aV.z*(li+lm*lm)*(.55+.62*y)+gust*y*.20*uWind*uL.y;vec4 mv=viewMatrix*vec4(o,1.);vF=smoothstep(uFar.x,uFar.y,-mv.z);gl_Position=projectionMatrix*mv;}`,
+          vL=(uTone*aV.z*(li+lm*lm)*(.55+.62*y)+gust*y*.20*uWind*uL.y)*(1.-.3*uShade*cloudOver(w,uT));vec4 mv=viewMatrix*vec4(o,1.);vF=smoothstep(uFar.x,uFar.y,-mv.z);gl_Position=projectionMatrix*mv;}`,
       fragmentShader: 'uniform vec3 uFog;varying float vL,vF;void main(){gl_FragColor=vec4(mix(vec3(vL),uFog,vF),0.);}' });
-    grass = new THREE.Mesh(g, m); grass.frustumCulled = false; grass.userData.tex = tex; scene.add(grass); if (statics.tuft) statics.tuft.visible = false; }
+    grass = new THREE.Mesh(g, m); grass.frustumCulled = false; grass.userData.tex = tex; scene.add(grass); }
+  const heaven = HL.sky(scene, U, biome, opt.seed || 1), flora = await HL.plant({ scene, U, R, biome, S, hAt, map, slots, water: WATER, given, loader: loadBiome });
+  const lmSlot = slots.find(s => s.kind === 'landmark'), wheel = landmark && lmSlot && /windmill|stock-tank/.test(lmSlot.prop) ? await HL.rotor(landmark, ink, loadBiome) : null;
 
   /* ---------- weather ---------- */
   const clouds = new THREE.Group(); scene.add(clouds); clouds.visible = false;
@@ -148,7 +146,7 @@ async function mount(cv, opt) {
   const clear = (x, z, r) => Math.abs(x) < half - 10 && Math.abs(z) < half - 10 && !wet(x, z) && slots.every(s => Math.hypot(s.pos.x - x, s.pos.z - z) > r) && Math.abs(hAt(x + 1, z) - hAt(x - 1, z)) + Math.abs(hAt(x, z + 1) - hAt(x, z - 1)) < 1.6;
   async function herd(kind, x, z, n, spread, shy) { const K = HA.KINDS[kind]; for (let k = 0; k < n && alive; k++) { let ax = x, az = z; for (let q = 0; q < 8; q++) { ax = x + (R() - .5) * spread; az = z + (R() - .5) * spread; if (!wet(ax, az) || kind === 'crane') break; } const f = await HA.make(kind, (opt.seed || 1) * 7 + k * 131 + beasts.length); if (!alive) return f.dispose(); scene.add(f.group); const b = HA.live(f, env, ax, az, R); if (shy !== undefined) b.shy = shy; beasts.push(b); } }
   async function populate() { if (!HA) return; const m = slots.find(s => s.kind === 'minigame');
-    if (opt.cranes && m) { await herd('crane', m.pos.x, m.pos.z, 7, 13); if (statics.crane) statics.crane.visible = false; }
+    if (opt.cranes && m) { await herd('crane', m.pos.x, m.pos.z, 7, 13); flora.hide('crane'); }
     const pool = [...(HA.RANGE[biome] || [])].sort(() => R() - .5), kinds = [...new Set(pool)].filter(k => !(opt.cranes && k === 'crane')).slice(0, 3);
     for (const k of kinds) for (let q = 0; q < 50; q++) { const a = (R() - .5) * 1.5, d = 20 + R() * 62, x = P0x + Math.sin(a) * d, z = P0z - Math.cos(a) * d; if (!clear(x, z, 11)) continue; const [lo, hi] = HA.KINDS[k].herd; await herd(k, x, z, lo + Math.floor(R() * (hi - lo + 1)), 9); break; } }
   const P0x = P.x, P0z = P.z; populate().catch(e => console.warn('animals', e));
@@ -158,7 +156,8 @@ async function mount(cv, opt) {
   function resize() { const r = cv.getBoundingClientRect(), dpr = Math.min(LEVELS[level].dpr, root.devicePixelRatio || 1); if (!r.width) return; renderer.setPixelRatio(dpr); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.fov = camera.aspect < .8 ? 58 : 46; camera.updateProjectionMatrix(); press.resize(Math.round(r.width * dpr), Math.round(r.height * dpr), dpr); }
   function setHour() { const { k, sky } = press.hour(dayFrac, night, stormP); scene.background = sky; scene.fog.color = sky.clone(); scene.fog.far = (night ? 95 : 230) - stormP * (stormKind === 'fog' || stormKind === 'blizzard' ? 165 : 80); scene.fog.near = Math.max(4, 26 - stormP * 18);
     amb.intensity = night ? .30 : .50 - k * .06 + stormP * .02; sun.intensity = night ? .34 : .80 - stormP * .42; lamp.intensity = night ? 1.5 : 0; const el = night ? .8 : lerp(.72, .27, clamp(1 - dayFrac, 0, 1)); SUN.set(-Math.cos(el) * .86, Math.sin(el), Math.cos(el) * .5).normalize();
-    const u = grass.material.uniforms; u.uFog.value.copy(sky); u.uFar.value.set(scene.fog.near, scene.fog.far); u.uL.value.set(amb.intensity, sun.intensity * 1.1); U.wind.value = .7 + stormP * 1.5;
+    const u = grass.material.uniforms; u.uFog.value.copy(sky); u.uFar.value.set(scene.fog.near, scene.fog.far); u.uL.value.set(amb.intensity, sun.intensity * 1.1); U.wind.value = .7 + stormP * 1.5; U.shade.value = night ? 0 : 1 - stormP;
+    const q = heaven.u; q.uSky.value.copy(sky); q.uSun.value.copy(SUN); q.uGold.value = k; q.uNight.value = night ? 1 : 0; q.uStorm.value = stormP;
     for (const f of [me, ...folk.map(o => o.f)]) if (f.extras['carry-lantern']) f.extras['carry-lantern'].visible = night; }
   function setLevel(n) { level = clamp(n, 0, LEVELS.length - 1); const L = LEVELS[level]; grass.geometry.instanceCount = Math.round(GMAX * L.grass); sun.castShadow = L.shadow; resize(); }
   const ro = new ResizeObserver(resize); ro.observe(cv); resize(); setHour();
@@ -186,8 +185,9 @@ async function mount(cv, opt) {
       if (Math.abs(nx) > half - 5 || Math.abs(nz) > half - 5) { why = 'edge'; continue; }
       if (ny < WATER - .25 && !dev.noclip) { why = 'water'; continue; }
       if ((ny - P.y) / Math.max(.01, len) > 1.1 && !dev.noclip) { why = 'steep'; continue; }
+      if (!dev.noclip && flora.blocked(nx, nz, P.x, P.z)) { why = 'trees'; continue; }
       P.set(nx, ny, nz); if (!down) yaw += near2(Math.atan2(-dx, -dz) - yaw) * Math.min(1, step * 2.0); myHead += clamp(near2(Math.atan2(dx, dz) - myHead), -9 * step, 9 * step); moved = true; break; }
-    if (!moved) { target = null; opt.onBlocked && opt.onBlocked(why === 'water' ? 'The water’s too deep here.' : why === 'edge' ? 'That’s as far as this place goes.' : 'Too steep to climb here.'); } }
+    if (!moved) { target = null; opt.onBlocked && opt.onBlocked(why === 'water' ? 'The water’s too deep here.' : why === 'trees' ? 'No way through the trees here.' : why === 'edge' ? 'That’s as far as this place goes.' : 'Too steep to climb here.'); } }
   function tick(now) {
     if (!alive) return; requestAnimationFrame(tick);
     const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; acc += dt; if (acc < 1 / 31) return; const step = acc; acc = 0; const t = now / 1000; U.t.value = t % 1000;
@@ -224,11 +224,12 @@ async function mount(cv, opt) {
     /* light: the shadows cover the ground ahead of you, moved in whole texels so they don't crawl */
     const tx = 52 / 1024, q = 16; v3.set(P.x - bx * q, 0, P.z - bz * q); v3.x = Math.round(v3.x / tx) * tx; v3.z = Math.round(v3.z / tx) * tx; v3.y = hAt(v3.x, v3.z); sun.target.position.copy(v3); sun.position.copy(v3).addScaledVector(SUN, 80);
     if (night) { if (focus && focus.who) lamp.position.set((P.x + focus.who.x) / 2 - bz * .5, P.y + 1.5, (P.z + focus.who.z) / 2 + .3); else lamp.position.set(P.x + Math.cos(myHead) * .4 + Math.sin(myHead) * .5, P.y + 1.0, P.z - Math.sin(myHead) * .4 + Math.cos(myHead) * .5); }
-    const gu = grass.material.uniforms; gu.uP.value.copy(P); gu.uC.value.set(P.x - bx * GL * .20, P.z - bz * GL * .20); gu.uLamp.value.set(lamp.position.x, lamp.position.y, lamp.position.z, night ? 1.3 : 0);
+    const gu = grass.material.uniforms; gu.uP.value.copy(P); gu.uC.value.set(P.x - bx * GL * .26, P.z - bz * GL * .26); gu.uLamp.value.set(lamp.position.x, lamp.position.y, lamp.position.z, night ? 1.3 : 0);
     for (const g of glints) { const f = .85 + .15 * Math.sin(t * 4 + g.k); g.g.scale.set(2.2 * f, 2.2 * f, 1); }
     for (const m of smoke) { const k = (t * .16 + m.k) % 1; m.s.position.set(m.at.x + k * k * 2.2 * U.wind.value, m.at.y + .8 + k * 2.6, m.at.z + Math.sin(k * 5 + m.k * 9) * .2); m.s.scale.setScalar((.4 + k * 1.5) * (1 - k * .75)); }
     if (clouds.visible) { clouds.position.x = -340 + stormP * 300; clouds.children.forEach((q, i) => q.position.z += Math.sin(t * .2 + i) * .02); }
     if (falling) { const a = clamp((stormP - .45) / .5, 0, 1); falling.visible = clouds.visible && a > .02; const f = falling.material.uniforms; f.uA.value = a * .85; f.uC.value.copy(camera.position); }
+    flora.update(P, yaw, 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.max(1, camera.aspect)), !!focus || (dev.cam && dev.cam !== 'follow')); heaven.follow(camera); U.cam.value.copy(camera.position); if (wheel) wheel.rotation.z -= step * U.wind.value * 1.9;
     renderer.info.reset();
     if (dev.raw) { renderer.setRenderTarget(null); renderer.render(scene, camera); }      // dev: the land without the print
     else press.render(scene, camera, now);
@@ -243,7 +244,7 @@ async function mount(cv, opt) {
   }
   if (opt.steady) setLevel(opt.steady - 1); weather(typeof opt.storm === 'string' ? opt.storm : 'thunderstorm'); requestAnimationFrame(tick);
   return {
-    slots, size: S, beasts, folk, me, herd,
+    slots, size: S, beasts, folk, me, herd, flora, map, hAt,
     debug() { return { P: [P.x, P.y, P.z].map(v => +v.toFixed(1)), target: target && [target.x, target.z].map(v => +v.toFixed(1)), paused, level, frame: +(slow * 1000).toFixed(0), tris: renderer.info.render.triangles, calls: renderer.info.render.calls, beasts: beasts.map(b => `${b.f.kind}:${b.state}:${Math.round(b.x)},${Math.round(b.z)}`), folk: folk.map(o => `${o.s.key}:${o.how}`), slots: slots.map(s => [s.key, +s.pos.x.toFixed(0), +s.pos.z.toFixed(0), +Math.hypot(P.x - s.pos.x, P.z - s.pos.z).toFixed(0)]) }; },
     devChanged() { setHour(); }, setLevel,
     teleport(key, dx = 3, dz = 3) { const s = slots.find(q => q.key === key); if (!s) return; P.set(s.pos.x + dx, hAt(s.pos.x + dx, s.pos.z + dz), s.pos.z + dz); target = null; camSet = false; near.delete(key); },
@@ -264,7 +265,7 @@ async function mount(cv, opt) {
     /* into a sitting: the inks slide out of register and the land drains to one ink */
     misregister(ms = 750) { transitioning = true; return new Promise(res => { const t0 = performance.now(); const go = now => { const k = Math.min(1, (now - t0) / (RM ? 1 : ms)); press.slip(k * k);
       press.uniforms.fade.value = Math.max(0, (k - .55) / .45); if (k < 1) requestAnimationFrame(go); else res(); }; requestAnimationFrame(go); }); },
-    destroy() { alive = false; ro.disconnect(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); me.dispose(); folk.forEach(o => o.f.dispose()); beasts.forEach(b => b.f.dispose()); grass.userData.tex.dispose(); press.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); },
+    destroy() { alive = false; ro.disconnect(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); me.dispose(); folk.forEach(o => o.f.dispose()); beasts.forEach(b => b.f.dispose()); grass.userData.tex.dispose(); press.dispose(); map.tex.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
 root.HWANDER = { mount, GRASS, LEVELS };
