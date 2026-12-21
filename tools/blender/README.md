@@ -8,6 +8,9 @@ Scripts that build each Wander biome as a gray-box you refine by hand, then expo
 | `halsey_kit.py` | Blender | The prop kit: 27 low-poly gray props (pine, cedar, cottonwood, windmill, pivot, elevator, lookout, crane…) in the `kit` collection. |
 | `halsey_build.py` | Blender | Builds one biome: terrain, path and forks, water, slots, scatter. |
 | `halsey_export.py` | Blender | Checks the phone budget, then exports `prototypes/sitting/wander/<biome>.glb`. |
+| `halsey_loft.py` | Blender | Shared helpers for bodies: lofted shapes, skeletons, movements, export. |
+| `halsey_people.py` | Blender | The people kit: one skeleton, 49 parts, 11 movements. |
+| `halsey_animals.py` | Blender | Seven animals with their own skeletons and movements. |
 | `glb_to_json.py` | Python | Converts .glb to embedded glTF (`<biome>.json`) for publishing; the artifact host won't serve .glb. The game tries `.json` first, then `.glb`. |
 
 The biomes, their facts and their dangers are in `prototypes/sitting/wander/biomes.json`, shared with the game. The `.blend` files are in `art/wander/`.
@@ -23,6 +26,18 @@ The biomes, their facts and their dangers are in `prototypes/sitting/wander/biom
    - `halsey_prop` on the landmark names the kit prop shown there
 5. **Ground:** sculpt or edit the terrain freely. Keep the paths and slot pads walkable: the game walks you over the terrain and won't climb steep slopes or wade deep water.
 6. **Export:** in the Text Editor, open `halsey_export.py`, set `OUT` to `../../prototypes/sitting/wander/<biome>.glb` (relative to the .blend), and Run Script. It refuses to export over budget and tells you what's heavy.
+
+## Refining the people and animals
+
+1. Open `art/wander/people.blend` (or `animals.blend`).
+2. Edit any part's mesh and keep its name: the game picks parts by name (`hair-bob`, `top-coat`, `hat-western`).
+3. Weights and movements can be edited too. Keep the bone names and the action names (`walk`, `sit`, `listen`).
+4. Export without rebuilding, so your edits are kept:
+   ```
+   blender -b art/wander/people.blend -P tools/blender/halsey_people.py -- --keep --export prototypes/sitting/wander/people.glb
+   ```
+   Running the script **without** `--keep` rebuilds the whole kit and replaces your edits.
+5. To change who wears what, edit `LOOKS` in `prototypes/sitting/people.js`. Check it on the turntable, `prototypes/sitting/cast.html`, from a local server.
 
 ## Rebuilding from scratch (headless)
 

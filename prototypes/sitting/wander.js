@@ -1,37 +1,46 @@
-/* The Wander, drawn: a biome you walk in portrait, loaded from the .glb the Blender scripts export
-   (tools/blender), printed in the inks of the hour like the walk (walk.js supplies the print pass).
+/* The Wander, drawn: a biome you walk in portrait, loaded from the files the Blender scripts export (tools/blender).
+   In it: you (people.js), whoever's on the road, the tellers waiting at the ways out, the animals that live there
+   (animals.js), grass that moves in the wind and parts around your legs, weather, long shadows as the day goes.
+   inkpass.js prints all of it in the inks of the hour with a pen line round everything solid.
    Tap the ground to walk there; drag to turn. Walk up to something and the game asks what you'll do
-   (wander-rules.js decides what happens). The light falls as daylight is spent; weather builds in the west.
+   (wander-rules.js decides what happens). If a phone can't keep up, the picture steps down a level (LEVELS).
    Uses Three.js r128 + GLTFLoader (loaded by the page) and HWALK. Exposes window.HWANDER. */
 (function (root) {
 'use strict';
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, RM = matchMedia('(prefers-reduced-motion: reduce)').matches, T2 = Math.PI * 2;
+const near2 = a => ((a + Math.PI * 3) % T2 + T2) % T2 - Math.PI;       // an angle, the short way round
 let THREE;
 
 function loadGLB(url) { return new Promise((res, rej) => new THREE.GLTFLoader().load(url, res, undefined, rej)); }
 /* the published game carries each biome as embedded glTF (.json); a local checkout has the .glb */
 async function loadBiome(url) { try { return await loadGLB(url.replace(/\.glb$/, '.json')); } catch (e) { return loadGLB(url); } }
-const texCache = {};
-function inkTex(src) {      // your drawings are ink on white: the paper becomes clear, the ink stays; cutouts keep their alpha
-  return texCache[src] || (texCache[src] = new Promise(res => { const im = new Image(); im.onload = () => {
-    let t; if (src.startsWith('sketches/')) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
-      const d = x.getImageData(0, 0, c.width, c.height), q = d.data; for (let i = 0; i < q.length; i += 4) { const a = 255 - (q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11); q[i] = q[i + 1] = q[i + 2] = 20; q[i + 3] = a < 18 ? 0 : Math.min(255, a * 1.3); } x.putImageData(d, 0, 0); t = new THREE.CanvasTexture(c); }
-    else { t = new THREE.Texture(im); t.needsUpdate = true; }
-    res(t); }; im.onerror = () => res(null); im.src = src; }));
+const imgs = {}, image = src => imgs[src] || (imgs[src] = new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }));
+async function inkTex(src) {      // your drawings are ink on white: the paper becomes clear, the ink stays; cutouts keep their alpha
+  const im = await image(src); if (!im) return null; if (!src.startsWith('sketches/')) { const t = new THREE.Texture(im); t.needsUpdate = true; return t; }
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), q = d.data; for (let i = 0; i < q.length; i += 4) { const a = 255 - (q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11); q[i] = q[i + 1] = q[i + 2] = 20; q[i + 3] = a < 18 ? 0 : Math.min(255, a * 1.3); } x.putImageData(d, 0, 0); return new THREE.CanvasTexture(c);
 }
-const mixHex = (a, b, t) => { const A = new THREE.Color(a), B = new THREE.Color(b); return A.lerp(B, t); };
+
+/* the grass of each country: height in meters, tone, how thick */
+const GRASS = { forest: [.34, .42, .55], sandhills: [.62, .56, 1], loup: [.66, .5, 1], platte: [.70, .52, 1], pivots: [.40, .60, .8], bluffs: [.80, .46, .9] };
+/* what a slow phone gives up, a step at a time: pixel density, share of the grass, shadows */
+const LEVELS = [{ dpr: 1.5, grass: 1, shadow: true }, { dpr: 1.15, grass: .6, shadow: true }, { dpr: 1, grass: .35, shadow: false }, { dpr: .8, grass: .12, shadow: false }];
 
 async function mount(cv, opt) {
   THREE = root.THREE; if (!THREE || !THREE.GLTFLoader) throw new Error('no 3D');
-  const HW = root.HWALK, R = HW.rng(opt.seed || 1);
-  const gltf = await loadBiome(opt.url);
-  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'low-power' });
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 9 / 16, .3, 1000);
-  const world = gltf.scene; scene.add(world);
+  const HW = root.HWALK, HP = root.HPEOPLE, HA = root.HANIMALS, R = HW.rng(opt.seed || 1), biome = opt.biome || (opt.url.match(/([\w-]+)\.glb$/) || [])[1];
+  const [gltf] = await Promise.all([loadBiome(opt.url), HP.load('wander/people.glb')]);   // no people, no walk: the page falls back to the fork
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); renderer.info.autoReset = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 9 / 16, .25, 1000);
+  const world = gltf.scene, U = { t: { value: 0 }, wind: { value: 1 } }; scene.add(world);
   const ink = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  let terrain = null; const slots = [];
+  const waterMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });     // water: pale lines of light sliding downstream
+  waterMat.onBeforeCompile = s => { s.uniforms.uT = U.t; s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vW;void main() {vW=(modelMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vW;uniform float uT;void main() {').replace('#include <color_fragment>', '#include <color_fragment>\nfloat rip=sin(vW.z*1.7+sin(vW.x*.33+uT*.5)*2.2+uT*.8)*sin(vW.x*.45-uT*.9+sin(vW.z*.21)*3.);diffuseColor.rgb=diffuseColor.rgb*(.82+.14*rip)+smoothstep(.80,.93,rip)*.42;'); };
+  let terrain = null; const slots = [], paths = [], statics = {};
   world.traverse(o => {
-    if (o.isMesh) { o.material = ink; if (o.name === 'terrain' || (o.parent && o.parent.name === 'terrain')) terrain = o; }
+    if (o.isMesh) { const n = o.name + ' ' + (o.parent ? o.parent.name : ''); o.material = /water/.test(n) ? waterMat : ink; o.receiveShadow = true; o.castShadow = /scatter|landmark/.test(n) && !/tuft/.test(n);
+      if (/terrain/.test(n)) terrain = o; if (/path/.test(n)) paths.push(o); if (/tuft/.test(n)) statics.tuft = o; if (/crane/.test(n)) statics.crane = o; }
     const k = o.userData && o.userData.halsey_kind;
     if (k) slots.push({ kind: k, slot: o.userData.halsey_slot ?? 0, id: o.userData.halsey_id, prop: o.userData.halsey_prop, radius: o.userData.halsey_radius || 6, pos: o.getWorldPosition(new THREE.Vector3()) });
   });
@@ -41,89 +50,123 @@ async function mount(cv, opt) {
   const S = tUD.halsey_size || 240, half = S / 2, WATER = tUD.halsey_water ?? -999;
 
   /* heights: binned from the terrain's own vertices (works after hand sculpting too) */
-  const GN = 128, hmap = new Float32Array((GN + 1) * (GN + 1)).fill(NaN);
+  const GN = 128, G1 = GN + 1, hmap = new Float32Array(G1 * G1).fill(NaN), pmap = new Float32Array(G1 * G1);
   { const p = terrain.geometry.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(terrain.matrixWorld); const gx = Math.round((v.x + half) / S * GN), gz = Math.round((v.z + half) / S * GN);
-      if (gx >= 0 && gx <= GN && gz >= 0 && gz <= GN) { const k = gz * (GN + 1) + gx; hmap[k] = isNaN(hmap[k]) ? v.y : Math.max(hmap[k], v.y); } }
-    for (let pass = 0; pass < 6; pass++) for (let z = 0; z <= GN; z++) for (let x = 0; x <= GN; x++) { const k = z * (GN + 1) + x; if (!isNaN(hmap[k])) continue;
-      let s = 0, n = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz; if (xx < 0 || zz < 0 || xx > GN || zz > GN) continue; const q = hmap[zz * (GN + 1) + xx]; if (!isNaN(q)) { s += q; n++; } } if (n) hmap[k] = s / n; } }
-  const hAt = (x, z) => { const u = clamp((x + half) / S * GN, 0, GN - .001), w = clamp((z + half) / S * GN, 0, GN - .001), i = u | 0, j = w | 0, fx = u - i, fz = w - j, g = (a, b) => hmap[b * (GN + 1) + a] || 0;
+      if (gx >= 0 && gx <= GN && gz >= 0 && gz <= GN) { const k = gz * G1 + gx; hmap[k] = isNaN(hmap[k]) ? v.y : Math.max(hmap[k], v.y); } }
+    for (let pass = 0; pass < 6; pass++) for (let z = 0; z <= GN; z++) for (let x = 0; x <= GN; x++) { const k = z * G1 + x; if (!isNaN(hmap[k])) continue;
+      let s = 0, n = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz; if (xx < 0 || zz < 0 || xx > GN || zz > GN) continue; const q = hmap[zz * G1 + xx]; if (!isNaN(q)) { s += q; n++; } } if (n) hmap[k] = s / n; }
+    /* where feet have worn the grass away */
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const m of paths) { const q = m.geometry.attributes.position, ix = m.geometry.index; for (let i = 0; i < ix.count; i += 3) { a.fromBufferAttribute(q, ix.getX(i)); b.fromBufferAttribute(q, ix.getX(i + 1)); c.fromBufferAttribute(q, ix.getX(i + 2)); for (let k = 0; k < 8; k++) { const s = (k % 4) / 3, t = (k >> 2) * .5 * (1 - s); v.copy(a).multiplyScalar(1 - s - t).addScaledVector(b, s).addScaledVector(c, t).applyMatrix4(m.matrixWorld); const gx = Math.round((v.x + half) / S * GN), gz = Math.round((v.z + half) / S * GN); if (gx >= 0 && gx <= GN && gz >= 0 && gz <= GN) pmap[gz * G1 + gx] = 1; } } } }
+  const hAt = (x, z) => { const u = clamp((x + half) / S * GN, 0, GN - .001), w = clamp((z + half) / S * GN, 0, GN - .001), i = u | 0, j = w | 0, fx = u - i, fz = w - j, g = (a, b) => hmap[b * G1 + a] || 0;
     return (g(i, j) * (1 - fx) + g(i + 1, j) * fx) * (1 - fz) + (g(i, j + 1) * (1 - fx) + g(i + 1, j + 1) * fx) * fz; };
 
-  /* the hour: inks drift from the start light toward gold and night as daylight is spent */
-  const P0 = HW.INKS[opt.light] || HW.INKS.day, PG = HW.INKS.gold, PN = HW.INKS.night;
-  scene.background = new THREE.Color(.92, .9, .85); scene.fog = new THREE.Fog(scene.background.clone(), 30, 230);
-  const amb = new THREE.AmbientLight(0xffffff, .62), sun = new THREE.DirectionalLight(0xffffff, .75); sun.position.set(-60, 60, -40); scene.add(amb, sun);
-  const lamp = new THREE.PointLight(0xffe0a0, 0, 26, 1.6); scene.add(lamp);
+  scene.background = new THREE.Color(.92, .9, .85); scene.fog = new THREE.Fog(scene.background.clone(), 26, 230);
+  const amb = new THREE.AmbientLight(0xffffff, .5), sun = new THREE.DirectionalLight(0xffffff, .8), SUN = new THREE.Vector3(-.7, .6, .35).normalize(); scene.add(amb, sun, sun.target);
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 160 }); sun.shadow.bias = -.0012; sun.shadow.normalBias = .04;
+  const lamp = new THREE.PointLight(0xffffff, 0, 20, 1.5); scene.add(lamp);
+  const press = root.HINK.make(THREE, renderer, { seed: opt.seed || 1, light: opt.light });
 
-  /* grass of our own, cheap and free to download */
-  { const g = new THREE.BufferGeometry(), pos = [];
-    for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, ca = Math.cos(a) * .2, sa = Math.sin(a) * .2; pos.push(-ca, 0, -sa, ca, 0, sa, ca * .3, .6, sa * .3); }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-    const n = 2600, im = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0x5a5a5a, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    for (let i = 0; i < n; i++) { const x = (R() - .5) * S * .95, z = (R() - .5) * S * .95, y = hAt(x, z); if (y < WATER + .1) { M.makeScale(0, 0, 0); im.setMatrixAt(i, M); continue; } q.setFromAxisAngle(up, R() * 6.28); const h = .7 + R() * .9; s.set(h, h, h); p.set(x, y - .05, z); M.compose(p, q, s); im.setMatrixAt(i, M); }
-    scene.add(im); }
+  /* ---------- grass: one patch that travels with you, each tuft rooted where it is ---------- */
+  const [gH, gTone, gThick] = GRASS[biome] || [.6, .5, .8], GL = 48, GMAX = Math.round(8200 * gThick); let grass = null;
+  { const hp = new Float32Array(G1 * G1 * 2); for (let i = 0; i < G1 * G1; i++) { hp[i * 2] = hmap[i] || 0; hp[i * 2 + 1] = pmap[i]; }
+    const rgba = new Float32Array(G1 * G1 * 4); for (let i = 0; i < G1 * G1; i++) { rgba[i * 4] = hp[i * 2]; rgba[i * 4 + 1] = hp[i * 2 + 1]; }
+    const tex = new THREE.DataTexture(rgba, G1, G1, THREE.RGBAFormat, THREE.FloatType); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
+    const g = new THREE.InstancedBufferGeometry(), pos = [];
+    for (let k = 0; k < 6; k++) { const a = k * 2.4 + 1, l = .05 + (k % 3) * .06, c = Math.cos(a), s = Math.sin(a), w = .034, h = .62 + ((k * 7) % 5) * .095, b = .16 + (k % 2) * .16; pos.push(c * l - s * w, 0, s * l + c * w, c * l + s * w, 0, s * l - c * w, c * (l + b), h, s * (l + b)); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const off = new Float32Array(GMAX * 2), va = new Float32Array(GMAX * 4);
+    for (let i = 0; i < GMAX; i++) { off[i * 2] = R(); off[i * 2 + 1] = R(); va.set([R() * T2, .65 + R() * .75, .62 + R() * .80, R()], i * 4); }
+    g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 2)); g.setAttribute('aV', new THREE.InstancedBufferAttribute(va, 4)); g.instanceCount = GMAX;
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uH: { value: tex }, uC: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector3() }, uT: U.t, uWind: U.wind, uSun: { value: SUN }, uL: { value: new THREE.Vector2(.5, .8) }, uTone: { value: gTone }, uHt: { value: gH }, uFog: { value: new THREE.Color() }, uFar: { value: new THREE.Vector2(26, 230) }, uLamp: { value: new THREE.Vector4() }, uWater: { value: WATER } },
+      vertexShader: `attribute vec2 aOff;attribute vec4 aV;uniform sampler2D uH;uniform vec2 uC,uL,uFar;uniform vec3 uP,uSun;uniform vec4 uLamp;uniform float uT,uWind,uTone,uHt,uWater;varying float vL,vF;
+        vec2 cell(vec2 i){return texture2D(uH,(i+.5)/${G1}.).xy;}
+        vec2 ground(vec2 w){vec2 u=clamp((w+${half.toFixed(1)})/${(S / GN).toFixed(5)},0.,${GN - .01}),i=floor(u),f=u-i;return mix(mix(cell(i),cell(i+vec2(1.,0.)),f.x),mix(cell(i+vec2(0.,1.)),cell(i+1.),f.x),f.y);}
+        void main(){vec2 w=uC+(fract(aOff-uC/${GL}.+.5)-.5)*${GL}.;vec2 g=ground(w);float hx=ground(w+vec2(1.2,0.)).x-g.x,hz=ground(w+vec2(0.,1.2)).x-g.x;
+          float s=1.-smoothstep(${(GL * .38).toFixed(1)},${(GL * .5).toFixed(1)},length(w-uC));s*=1.-smoothstep(.15,.5,g.y);s*=smoothstep(uWater+.08,uWater+.4,g.x);s*=1.-smoothstep(.7,1.2,length(vec2(hx,hz))/1.2);if(max(abs(w.x),abs(w.y))>${(half - 2).toFixed(1)})s=0.;
+          float patchy=.72+.28*sin(w.x*.13+sin(w.y*.09)*2.)*sin(w.y*.17+1.3);float h=aV.y*uHt*s*patchy;
+          float c=cos(aV.x),n=sin(aV.x),y=position.y;vec3 p=vec3(position.x*c-position.z*n,y,position.x*n+position.z*c);p.xz*=.55+.6*uHt;p*=vec3(min(s*2.,1.),1.,min(s*2.,1.));
+          float gust=pow(.5+.5*sin(dot(w,vec2(.12,.05))-uT*1.5+sin(w.y*.07)*1.4),3.);float sway=(.06+.10*sin(uT*2.4+aV.w*6.3)+.42*gust)*uWind;
+          vec3 o=vec3(w.x+p.x,g.x-.03+y*h,w.y+p.z);o.xz+=vec2(.94,.34)*sway*y*y*h;o.y-=sway*sway*y*h*.35;
+          vec2 d=o.xz-uP.xz;float q=1.-smoothstep(.1,.85,length(d));o.xz+=normalize(d+1e-4)*q*y*.42;o.y-=q*y*h*.5;
+          vec3 nn=normalize(vec3(-hx,1.2,-hz));float li=uL.x+uL.y*max(dot(nn,uSun),0.);float lm=uLamp.w*max(0.,1.-length(o-uLamp.xyz)/15.);
+          vL=uTone*aV.z*(li+lm*lm)*(.55+.62*y)+gust*y*.20*uWind*uL.y;vec4 mv=viewMatrix*vec4(o,1.);vF=smoothstep(uFar.x,uFar.y,-mv.z);gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: 'uniform vec3 uFog;varying float vL,vF;void main(){gl_FragColor=vec4(mix(vec3(vL),uFog,vF),0.);}' });
+    grass = new THREE.Mesh(g, m); grass.frustumCulled = false; grass.userData.tex = tex; scene.add(grass); if (statics.tuft) statics.tuft.visible = false; }
 
-  /* what stands at the slots: figures, glints, arches at the exits, a lean-to for shelter, cranes */
-  const sprites = [];
-  const sprite = async (src, x, z, h, opts = {}) => { const t = await inkTex(src); if (!t) return null; const a = t.image.width / t.image.height;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: true, opacity: opts.opacity ?? 1 })); sp.scale.set(h * a, h, 1); sp.center.set(.5, 0); sp.position.set(x, hAt(x, z) + (opts.y || 0), z); scene.add(sp); sprites.push(sp); return sp; };
-  const glowT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,230,120,1)'); g.addColorStop(.35, 'rgba(255,210,90,.6)'); g.addColorStop(1, 'rgba(255,200,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-  const glints = [];
-  const marks = {};
-  for (const s of slots) {
-    const { x, z } = s.pos, key = `${s.kind}.${s.slot}`; s.key = key;
-    if (s.kind === 'find' || s.kind === 'minigame') { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); g.position.set(x, hAt(x, z) + .7, z); g.scale.set(2.2, 2.2, 1); scene.add(g); glints.push({ g, k: R() * 9 }); marks[key] = g; }
-    if (s.kind === 'person') marks[key] = await sprite(`sketches/${opt.figure || 'traveler'}.png`, x, z, 3.4);
-    if (s.kind === 'exit') marks[key] = await sprite(`objects/${(opt.arches || [])[s.slot] || 'arch-white'}.png`, x, z, 7.5);
-    if (s.kind === 'minigame' && opt.cranes) for (let k = 0; k < 7; k++) await sprite(`sketches/${['crane-standing', 'crane-step', 'crane-small'][k % 3]}.png`, x + (R() - .5) * 9, z + (R() - .5) * 9, 1.6 + R() * .5);
-    if (s.kind === 'shelter') { const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x8a8a8a, side: THREE.DoubleSide }); const roof = new THREE.Mesh(new THREE.PlaneGeometry(5, 3.4), m); roof.rotation.x = -1.0; roof.position.y = 2.1; g.add(roof);
-      for (const sx of [-2.3, 2.3]) { const post = new THREE.Mesh(new THREE.BoxGeometry(.2, 2.6, .2), new THREE.MeshLambertMaterial({ color: 0x333333 })); post.position.set(sx, 1.3, -1); g.add(post); } g.position.set(x, hAt(x, z), z); scene.add(g); marks[key] = g; }
-    if (s.kind === 'hazard') { const ring = new THREE.Mesh(new THREE.RingGeometry(s.radius * .55, s.radius, 28), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, hAt(x, z) + .15, z); scene.add(ring); marks[key] = ring; }
-  }
-  const exitsShown = opt.exits ?? 3;
-  for (const s of slots) if (s.kind === 'exit' && s.slot >= exitsShown && marks[s.key]) marks[s.key].visible = false;
-
-  /* weather in the west: your cloud drawings, darkened, coming on as daylight runs down */
-  const storm = new THREE.Group(); scene.add(storm); storm.visible = false;
+  /* ---------- weather ---------- */
+  const clouds = new THREE.Group(); scene.add(clouds); clouds.visible = false;
   if (opt.storm) for (let k = 0; k < 7; k++) { const t = await inkTex(`sketches/${['cloud-long', 'cloud-tall', 'cloud-small', 'cloud-low'][k % 4]}.png`); if (!t) continue;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: 0x111111, transparent: true, depthWrite: false, fog: false })); const a = t.image.width / t.image.height, h = 30 + R() * 30;
-    sp.scale.set(h * a, h, 1); sp.position.set(-40 - R() * 40, 40 + R() * 40, (R() - .5) * 400); storm.add(sp); }
+    sp.scale.set(h * a, h, 1); sp.position.set(-40 - R() * 40, 40 + R() * 40, (R() - .5) * 400); clouds.add(sp); }
+  let falling = null, stormKind = 'thunderstorm';      // rain, hail or snow in a box that goes where you go
+  function weather(kind) { stormKind = kind || stormKind; if (falling) { scene.remove(falling); falling.geometry.dispose(); falling.material.dispose(); falling = null; } if (stormKind === 'fog') return;
+    const snow = stormKind === 'blizzard', dust = stormKind === 'dust', n = snow ? 1500 : dust ? 900 : 800, len = snow || dust ? 0 : stormKind === 'hail' ? .22 : .8, a = [], e = []; for (let i = 0; i < n; i++) { const p = [R(), R(), R()]; a.push(...p); e.push(0); if (!(snow || dust)) { a.push(...p); e.push(1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.setAttribute('e', new THREE.Float32BufferAttribute(e, 1));
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.t, uC: { value: new THREE.Vector3() }, uA: { value: 0 }, uG: { value: snow ? 1 : .04 }, uPx: { value: 3 } },
+      vertexShader: `attribute float e;uniform float uT,uPx;uniform vec3 uC;void main(){vec3 B=vec3(26.,15.,26.),v=vec3(${snow ? '5.,-3.4,1.6' : dust ? '11.,-.4,2.' : '2.2,-17.,.6'}),p=position*B+v*uT*(.8+.4*fract(position.x*37.));p=uC+(fract((p-uC)/B+.5)-.5)*B;p-=normalize(v)*e*${len.toFixed(2)};${snow ? 'p.x+=sin(uT*2.+position.z*40.)*.4;' : ''}gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);gl_PointSize=uPx*(10./max(2.,gl_Position.w))+1.;}`,
+      fragmentShader: 'uniform float uA,uG;void main(){gl_FragColor=vec4(vec3(uG),uA);}' });
+    falling = snow || dust ? new THREE.Points(g, m) : new THREE.LineSegments(g, m); falling.frustumCulled = false; falling.visible = false; scene.add(falling); }
 
+  /* ---------- what stands at the slots ---------- */
+  const solid = (g, tone) => { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: new THREE.Color(tone, tone, tone), side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; return m; };
+  /* your arches, stood up in the round: the cutout, repeated through its own thickness so there's an inside to walk past */
+  async function arch(src, x, z, h) { const t = await inkTex(src); if (!t) return null; const a = t.image.width / t.image.height, G = new THREE.Group(), geo = new THREE.PlaneGeometry(h * a, h), N = 11, D = h * .16;
+    const face = new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide }), core = new THREE.MeshLambertMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide, color: 0x6a6a6a }), dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5, side: THREE.DoubleSide });
+    for (let i = 0; i < N; i++) { const m = new THREE.Mesh(geo, i === 0 || i === N - 1 ? face : core); m.position.set(0, h / 2, (i / (N - 1) - .5) * D); if (i === 0 || i === N >> 1) { m.castShadow = true; m.customDepthMaterial = dm; } G.add(m); }
+    G.position.set(x, hAt(x, z) - .25, z); G.rotation.y = Math.atan2(-x, half - z) * .55; scene.add(G); return G; }
+  /* the line shack: board walls, a pitched roof, a stovepipe with something burning under it */
+  const smoke = [];
+  function shack(x, z) { const g = new THREE.Group(), w = 3.4, d = 2.9, h = 2.2; const wall = (W, H, px, py, pz, ry, tone) => { const m = solid(new THREE.BoxGeometry(W, H, .1), tone); m.position.set(px, py, pz); m.rotation.y = ry; g.add(m); return m; };
+    for (let i = 0; i < 7; i++) { const bx = (i - 3) * w / 7; if (i !== 4 && i !== 5) wall(w / 7 - .03, h, bx, h / 2, d / 2, 0, .42 + (i % 3) * .07); wall(w / 7 - .03, h, bx, h / 2, -d / 2, 0, .4 + (i % 2) * .08); } wall(d, h, w / 2, h / 2, 0, Math.PI / 2, .34); wall(d, h, -w / 2, h / 2, 0, Math.PI / 2, .5);
+    const door = wall(w * 2 / 7, 1.95, 4.5 / 7 * w - w / 2 + .42, .98, d / 2 + .38, -1.0, .24); door.castShadow = false; const gab = new THREE.Shape(); gab.moveTo(-w / 2, 0); gab.lineTo(w / 2, 0); gab.lineTo(0, 1.05); for (const s of [1, -1]) { const m = solid(new THREE.ShapeGeometry(gab), .46); m.position.set(0, h, s * d / 2); g.add(m); }
+    for (const s of [1, -1]) { const m = solid(new THREE.BoxGeometry(2.25, .09, d + .7), .2 + (s > 0 ? .1 : 0)); m.position.set(s * .93, h + .5, 0); m.rotation.z = -s * .555; g.add(m); } const pipe = solid(new THREE.CylinderGeometry(.09, .09, 1.5, 8), .12); pipe.position.set(-1, h + 1.1, -.5); g.add(pipe);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(.62, .55), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); win.position.set(-.85, 1.35, d / 2 + .07); g.add(win); const bar = solid(new THREE.BoxGeometry(.05, .6, .04), .1); bar.position.set(-.85, 1.35, d / 2 + .1); g.add(bar); const glow = new THREE.Mesh(new THREE.PlaneGeometry(.94, 1.9), new THREE.MeshBasicMaterial({ color: 0xffffff })); glow.position.set(.73, .96, d / 2 - .2); g.add(glow);
+    const wood = new THREE.CylinderGeometry(.09, .09, .5, 6); for (let i = 0; i < 9; i++) { const m = solid(wood, .5 + (i % 3) * .12); m.rotation.x = Math.PI / 2; m.position.set(-w / 2 - .3 + (i % 3) * .19 - .2, .09 + (i / 3 | 0) * .17, 1 + (i / 3 | 0) * .01); g.add(m); }
+    const a = Math.atan2(-x * .4, half - z); g.position.set(x, hAt(x, z) - .1, z); g.rotation.y = a; scene.add(g);
+    for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(.3, 1), root.HINK.noLine(new THREE.MeshLambertMaterial({ color: 0xdddddd }))); g.add(s); smoke.push({ s, k: i / 6, at: pipe.position }); } return g; }
+  const glowT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,230,120,1)'); g.addColorStop(.35, 'rgba(255,210,90,.6)'); g.addColorStop(1, 'rgba(255,200,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const glints = [], marks = {}, folk = [], exitsShown = opt.exits ?? 3, jobs = [], wet = (x, z) => hAt(x, z) < WATER + .05;
+  /* somebody standing (or sitting) somewhere: t is a teller, or {drawing, id} */
+  const stand = async (s, t, x, z, how) => { const f = await HP.teller(t), g = f.group; g.position.set(x, hAt(x, z), z); g.rotation.order = 'YXZ'; const home = Math.atan2(P.x - x, P.z - z); g.rotation.y = home; scene.add(g); f.extras['seat-crate'] && (f.extras['seat-crate'].visible = how === 'sit'); f.play(how, { at: R() });
+    const o = { f, s, x, z, how, home, head: home, waved: false, near: false, look: 0 }; folk.push(o); s.who = o; if (s.kind === 'person') marks[s.key] = g; return o; };
   /* the collector */
-  const me = await sprite('sketches/traveler.png', 0, 0, 1.9);
-  const spawn = slots.find(s => s.kind === 'spawn'); const P = new THREE.Vector3(spawn ? spawn.pos.x : 0, 0, spawn ? spawn.pos.z : half - 12); P.y = hAt(P.x, P.z);
-  let target = null, yaw = 0, paused = false, alive = true, near = new Set(), onArrive = null;
-
-  /* the print pass */
-  const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), tooth = new THREE.CanvasTexture(HW.toothCanvas()); tooth.wrapS = tooth.wrapT = THREE.RepeatWrapping;
-  const offs0 = [0, 1, 2, 3, 4].map(i => new THREE.Vector2(i ? (R() - .5) * 3 : 0, i ? (R() - .5) * 3 : 0));
-  const post = new THREE.ShaderMaterial({ uniforms: { tScene: { value: null }, tPaper: { value: null }, tTooth: { value: tooth }, res: { value: new THREE.Vector2(1, 1) }, inks: { value: P0.inks.map(c => new THREE.Color(c)) },
-    th: { value: [.08, .3, .5, .68, .86] }, offs: { value: offs0.map(v => v.clone()) }, angles: { value: [.26, 1.31, 0, .79, .52] }, soft: { value: .09 }, cell: { value: 4.5 }, invert: { value: 0 }, tooth: { value: .35 }, fade: { value: 1 }, spotCol: { value: new THREE.Color(P0.spot) } },
-    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: HW.FRAG });
-  postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
-  let rt = null, paperT = null, curPaper = null;
-  function setPaper(pal) { const r = cv.getBoundingClientRect(), dpr = Math.min(1.5, root.devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (!w) return; const key = pal.paper.join() + w; if (curPaper === key) return; curPaper = key;
-    if (paperT) paperT.dispose(); paperT = new THREE.CanvasTexture(HW.paperCanvas(Math.min(1024, w), Math.min(1600, h), pal.paper, opt.seed || 1)); post.uniforms.tPaper.value = paperT; }
-  function resize() { const r = cv.getBoundingClientRect(), dpr = Math.min(1.5, root.devicePixelRatio || 1); if (!r.width) return; renderer.setPixelRatio(dpr); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
-    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (rt) rt.dispose(); rt = new THREE.WebGLRenderTarget(w, h); post.uniforms.tScene.value = rt.texture; post.uniforms.res.value.set(w, h); post.uniforms.cell.value = 4.5 * dpr; curPaper = null; setPaper(pal); }
-  let pal = P0, dayFrac = 1, stormP = 0;
-  function setInks(f, night) {      // f: daylight left, 1..0
-    const t = night ? 1 : clamp(1 - f, 0, 1), base = night ? PN : t < .5 ? P0 : PG, from = night ? PN : t < .5 ? P0 : P0, to = night ? PN : PG, k = night ? 1 : clamp((t - .25) / .5, 0, 1);
-    pal = night ? PN : k > .5 ? PG : P0;
-    for (let i = 0; i < 5; i++) post.uniforms.inks.value[i].copy(night ? new THREE.Color(PN.inks[i]) : mixHex(from.inks[i], to.inks[i], k));
-    post.uniforms.spotCol.value.set(pal.spot); post.uniforms.invert.value = night ? 1 : 0;
-    post.uniforms.th.value = night ? [.06, .16, .3, .5, .74] : [.08, .3, .5, .68, .86];
-    const sky = night ? new THREE.Color(.1, .13, .22) : mixHex('#ece6da', '#e8c79a', k); scene.background = sky; scene.fog.color = sky.clone(); scene.fog.far = night ? 120 : 230 - stormP * 90;
-    amb.intensity = night ? .5 : .62 - k * .12 - stormP * .15; sun.intensity = night ? .55 : .75 - stormP * .3; lamp.intensity = night ? 1.4 : 0;
-    setPaper(pal);
+  const spawn = slots.find(s => s.kind === 'spawn'), P = new THREE.Vector3(spawn ? spawn.pos.x : 0, 0, spawn ? spawn.pos.z : half - 12); P.y = hAt(P.x, P.z);
+  for (const s of slots) {
+    const { x, z } = s.pos, key = s.key = `${s.kind}.${s.slot}`;
+    if (s.kind === 'find' || s.kind === 'minigame') { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); g.position.set(x, hAt(x, z) + .7, z); g.scale.set(2.2, 2.2, 1); scene.add(g); glints.push({ g, k: R() * 9 }); marks[key] = g; }
+    if (s.kind === 'person' && opt.person) jobs.push(stand(s, opt.person, x, z, ['idle', 'look', 'sit'][Math.floor(R() * 3)]));
+    if (s.kind === 'exit' && s.slot < exitsShown) { jobs.push(arch(`objects/${(opt.arches || [])[s.slot] || 'arch-white'}.png`, x, z, 6.4)); const t = (opt.waiting || [])[s.slot]; if (t) { const side = x > 0 ? -1 : 1; jobs.push(stand(s, t, x + side * 3.1, z + 2.6, ['sit', 'idle', 'look', 'sit'][Math.floor(R() * 4)])); } }
+    if (s.kind === 'shelter') marks[key] = shack(x, z);
+    if (s.kind === 'hazard') { const ring = new THREE.Mesh(new THREE.RingGeometry(s.radius * .55, s.radius, 28), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, hAt(x, z) + .15, z); scene.add(ring); marks[key] = ring; }
   }
-  const ro = new ResizeObserver(resize); ro.observe(cv); resize(); setInks(1, false);
+  const me = await HP.collector(opt.me || { name: 'the collector', age: 34 }, opt.runSeed || 1); me.group.rotation.order = 'YXZ'; scene.add(me.group); me.play('idle'); let myHead = Math.PI, stoopBy = 0;
+  await Promise.all(jobs.map(j => j.catch(e => console.warn('figure', e))));
+
+  /* ---------- the animals: they arrive once the land is up ---------- */
+  const beasts = [], env = { hAt, wet, half: half - 3 }; let alive = true;
+  const clear = (x, z, r) => Math.abs(x) < half - 10 && Math.abs(z) < half - 10 && !wet(x, z) && slots.every(s => Math.hypot(s.pos.x - x, s.pos.z - z) > r) && Math.abs(hAt(x + 1, z) - hAt(x - 1, z)) + Math.abs(hAt(x, z + 1) - hAt(x, z - 1)) < 1.6;
+  async function herd(kind, x, z, n, spread, shy) { const K = HA.KINDS[kind]; for (let k = 0; k < n && alive; k++) { let ax = x, az = z; for (let q = 0; q < 8; q++) { ax = x + (R() - .5) * spread; az = z + (R() - .5) * spread; if (!wet(ax, az) || kind === 'crane') break; } const f = await HA.make(kind, (opt.seed || 1) * 7 + k * 131 + beasts.length); if (!alive) return f.dispose(); scene.add(f.group); const b = HA.live(f, env, ax, az, R); if (shy !== undefined) b.shy = shy; beasts.push(b); } }
+  async function populate() { if (!HA) return; const m = slots.find(s => s.kind === 'minigame');
+    if (opt.cranes && m) { await herd('crane', m.pos.x, m.pos.z, 7, 13); if (statics.crane) statics.crane.visible = false; }
+    const pool = [...(HA.RANGE[biome] || [])].sort(() => R() - .5), kinds = [...new Set(pool)].filter(k => !(opt.cranes && k === 'crane')).slice(0, 3);
+    for (const k of kinds) for (let q = 0; q < 50; q++) { const a = (R() - .5) * 1.5, d = 20 + R() * 62, x = P0x + Math.sin(a) * d, z = P0z - Math.cos(a) * d; if (!clear(x, z, 11)) continue; const [lo, hi] = HA.KINDS[k].herd; await herd(k, x, z, lo + Math.floor(R() * (hi - lo + 1)), 9); break; } }
+  const P0x = P.x, P0z = P.z; populate().catch(e => console.warn('animals', e));
+
+  /* ---------- the hour ---------- */
+  let level = 0, target = null, yaw = 0, paused = false, onArrive = null, dayFrac = 1, stormP = 0, night = false, focus = null; const near = new Set();
+  function resize() { const r = cv.getBoundingClientRect(), dpr = Math.min(LEVELS[level].dpr, root.devicePixelRatio || 1); if (!r.width) return; renderer.setPixelRatio(dpr); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.fov = camera.aspect < .8 ? 58 : 46; camera.updateProjectionMatrix(); press.resize(Math.round(r.width * dpr), Math.round(r.height * dpr), dpr); }
+  function setHour() { const { k, sky } = press.hour(dayFrac, night, stormP); scene.background = sky; scene.fog.color = sky.clone(); scene.fog.far = (night ? 95 : 230) - stormP * (stormKind === 'fog' || stormKind === 'blizzard' ? 165 : 80); scene.fog.near = Math.max(4, 26 - stormP * 18);
+    amb.intensity = night ? .30 : .50 - k * .06 + stormP * .02; sun.intensity = night ? .34 : .80 - stormP * .42; lamp.intensity = night ? 1.5 : 0; const el = night ? .8 : lerp(.72, .27, clamp(1 - dayFrac, 0, 1)); SUN.set(-Math.cos(el) * .86, Math.sin(el), Math.cos(el) * .5).normalize();
+    const u = grass.material.uniforms; u.uFog.value.copy(sky); u.uFar.value.set(scene.fog.near, scene.fog.far); u.uL.value.set(amb.intensity, sun.intensity * 1.1); U.wind.value = .7 + stormP * 1.5;
+    for (const f of [me, ...folk.map(o => o.f)]) if (f.extras['carry-lantern']) f.extras['carry-lantern'].visible = night; }
+  function setLevel(n) { level = clamp(n, 0, LEVELS.length - 1); const L = LEVELS[level]; grass.geometry.instanceCount = Math.round(GMAX * L.grass); sun.castShadow = L.shadow; resize(); }
+  const ro = new ResizeObserver(resize); ro.observe(cv); resize(); setHour();
 
   /* input: tap to walk (or tap a marker), drag to turn */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
   const onDown = e => { down = { x: e.clientX, y: e.clientY, yaw, t: performance.now() }; };
-  const onMove = e => { if (!down) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 8) yaw = down.yaw - dx * .006; };
+  const onMove = e => { if (!down || paused) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 8) yaw = down.yaw - dx * .006; };
   const onUp = e => { if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), quick = performance.now() - down.t < 400; down = null;
     if (moved > 10 || !quick || paused) return;
     const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -131,79 +174,98 @@ async function mount(cv, opt) {
   cv.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
   function walkTo(x, z, then) { target = new THREE.Vector3(clamp(x, -half + 6, half - 6), 0, clamp(z, -half + 6, half - 6)); onArrive = then || null; }
 
-  /* the loop */
-  let last = performance.now(), acc = 0, blocked = '';
-  const dev = opt.dev || {};    // dev mode (sitting.html): speed, noclip, cam ('follow' | 'high' | 'top'), raw, far
-  const v3 = new THREE.Vector3();
+  /* ---------- the loop ---------- */
+  let last = performance.now(), acc = 0, pace = 0, still = 0, slow = 0, frames = 0, hurting = false, transitioning = false, closing = 0;
+  const dev = opt.dev || {}, v3 = new THREE.Vector3(), camAt = new THREE.Vector3(), camTo = new THREE.Vector3(), wantAt = new THREE.Vector3(), wantTo = new THREE.Vector3(); let camSet = false;
+  function step1(step) {      // one step of walking; returns false when there's nowhere to put a foot
+    const d = v3.set(target.x - P.x, 0, target.z - P.z), dist = d.length(); if (dist < .4) { target = null; if (onArrive) { const f = onArrive; onArrive = null; f(); } return; }
+    d.normalize(); const top = (dist < 4 ? 2.2 + dist * .6 : 4.6) * (dev.speed || 1); pace += clamp(top - pace, -14 * step, 7 * step); const len = Math.min(dist, pace * step); let moved = false, why = '';
+    /* steer around what you can't cross: straight on if you can, else up to 75 degrees either side */
+    for (const turn of [0, .45, -.45, .9, -.9, 1.3, -1.3]) {
+      const c = Math.cos(turn), sn = Math.sin(turn), dx = d.x * c - d.z * sn, dz = d.x * sn + d.z * c, nx = P.x + dx * len, nz = P.z + dz * len, ny = hAt(nx, nz);
+      if (Math.abs(nx) > half - 5 || Math.abs(nz) > half - 5) { why = 'edge'; continue; }
+      if (ny < WATER - .25 && !dev.noclip) { why = 'water'; continue; }
+      if ((ny - P.y) / Math.max(.01, len) > 1.1 && !dev.noclip) { why = 'steep'; continue; }
+      P.set(nx, ny, nz); if (!down) yaw += near2(Math.atan2(-dx, -dz) - yaw) * Math.min(1, step * 2.0); myHead += clamp(near2(Math.atan2(dx, dz) - myHead), -9 * step, 9 * step); moved = true; break; }
+    if (!moved) { target = null; opt.onBlocked && opt.onBlocked(why === 'water' ? 'The water’s too deep here.' : why === 'edge' ? 'That’s as far as this place goes.' : 'Too steep to climb here.'); } }
   function tick(now) {
     if (!alive) return; requestAnimationFrame(tick);
-    const dt = Math.min(.1, (now - last) / 1000); last = now; acc += dt; if (acc < 1 / 30) return; const step = acc; acc = 0; const t = now / 1000;
-    if (target && !paused) {
-      const d = v3.set(target.x - P.x, 0, target.z - P.z), dist = d.length();
-      if (dist < .4) { target = null; if (onArrive) { const f = onArrive; onArrive = null; f(); } }
-      else {
-        d.normalize(); const len = Math.min(dist, 5.2 * step * (dev.speed || 1));
-        /* steer around what you can't cross: straight on if you can, else up to 75 degrees either side */
-        let moved = false, why = '';
-        for (const turn of [0, .45, -.45, .9, -.9, 1.3, -1.3]) {
-          const c = Math.cos(turn), sn = Math.sin(turn), dx = d.x * c - d.z * sn, dz = d.x * sn + d.z * c;
-          const nx = P.x + dx * len, nz = P.z + dz * len, ny = hAt(nx, nz);
-          if (Math.abs(nx) > half - 5 || Math.abs(nz) > half - 5) { why = 'edge'; continue; }
-          if (ny < WATER - .25 && !dev.noclip) { why = 'water'; continue; }
-          if ((ny - P.y) / Math.max(.01, len) > 1.1 && !dev.noclip) { why = 'steep'; continue; }
-          P.set(nx, ny, nz); yaw += ((Math.atan2(-dx, -dz) - yaw + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, step * 2.2); moved = true; break;
-        }
-        if (!moved) { target = null; opt.onBlocked && opt.onBlocked(why === 'water' ? 'The water’s too deep here.' : why === 'edge' ? 'That’s as far as this place goes.' : 'Too steep to climb here.'); }
-      }
-    }
+    const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; acc += dt; if (acc < 1 / 31) return; const step = acc; acc = 0; const t = now / 1000; U.t.value = t % 1000;
+    /* keeping up? */
+    frames++; if (frames > 20 && raw < .5 && !opt.steady && !document.hidden) { slow = lerp(slow, step, .06); if (slow > .055 && level < LEVELS.length - 1) { setLevel(level + 1); slow = 0; frames = 0; } }
+    if (target && !paused) step1(step); else if (!closing) pace = Math.max(0, pace - 16 * step);
+    /* someone to talk to: come up close, and stop where you'd stop */
+    if (focus && focus.who) { const w = focus.who, dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz); myHead += clamp(near2(Math.atan2(dx, dz) - myHead), -8 * step, 8 * step); if (d > 1.75) { closing = 1; const l = Math.min(d - 1.7, 3.2 * step); P.x += dx / d * l; P.z += dz / d * l; P.y = hAt(P.x, P.z); pace = 3.2; } else { closing = 0; pace = 0; } } else closing = 0;
     // proximity: walking up to something asks what you'll do
     if (!paused) for (const s of slots) {
       if (s.kind === 'spawn' || (s.kind === 'exit' && s.slot >= exitsShown) || (opt.isDone && opt.isDone(s.key))) continue;
       const d = Math.hypot(P.x - s.pos.x, P.z - s.pos.z);
       if (d < s.radius && !near.has(s.key)) { near.add(s.key); target = null; opt.onNear && opt.onNear(s); break; }
-      if (d > s.radius + 4) near.delete(s.key);
-    }
-    if (me) { me.position.set(P.x, P.y, P.z); me.position.y += Math.abs(Math.sin(t * 9)) * (target ? .08 : 0); }
-    // camera: behind and above, looking a little ahead (portrait: the horizon sits high)
-    const back = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    if (dev.cam === 'top') { camera.position.set(P.x + back.x * .01, P.y + 150, P.z + back.z * .01); camera.lookAt(P.x, P.y, P.z); }
-    else if (dev.cam === 'high') { camera.position.set(P.x + back.x * 34, P.y + 26, P.z + back.z * 34); camera.lookAt(P.x - back.x * 10, P.y, P.z - back.z * 10); }
-    else { camera.position.set(P.x + back.x * 9, P.y + 4.6, P.z + back.z * 9); camera.lookAt(P.x - back.x * 16, P.y + 1.2, P.z - back.z * 16); }
-    if (dev.cam && dev.cam !== 'follow') scene.fog.far = 1000;
-    lamp.position.set(P.x, P.y + 2.2, P.z);
+      if (d > s.radius + 4) near.delete(s.key); }
+    /* you */
+    still = pace > .2 ? 0 : still + step; const c = me.clip, crouch = focus && focus.kind === 'find';
+    if (!hurting) { if (pace > .2) me.play(stormP > .55 || (night && stormP > .2) ? 'brace' : pace > 2.9 ? 'hurry' : 'walk', { fade: .18, speed: stormP > .55 ? pace / 2.6 : pace > 2.9 ? pace / 3.3 : Math.max(.6, pace / 1.7) }); else if (crouch) me.play('crouch', { fade: .35 }); else if (focus && focus.who) me.play('listen', { fade: .3 }); else if (still > 9 && still % 16 > 9) me.play('look', { fade: .5 }); else if (c !== 'idle') me.play('idle', { fade: .22 }); }
+    me.group.position.set(P.x, P.y, P.z); me.group.rotation.y = myHead; me.pose(me.stoop + stoopBy, 0, crouch ? 10 : 0); me.update(step);
+    /* them */
+    for (const o of folk) { const d = Math.hypot(P.x - o.x, P.z - o.z); o.f.group.visible = d < 120 && !o.gone; if (!o.f.group.visible) continue; const to = Math.atan2(P.x - o.x, P.z - o.z), talking = focus && focus.who === o;
+      if (d < 20 && !o.waved && o.how !== 'sit') { o.waved = true; o.f.once('wave'); } if (d < 13 || talking) o.head += clamp(near2(to - o.head), -2.4 * step, 2.4 * step) * (o.how === 'sit' ? .5 : 1); o.f.group.rotation.y = o.head;
+      const want = d < 26 ? clamp(near2(to - o.head) * 57.3, -75, 75) : 0; o.look += (want - o.look) * Math.min(1, step * 4); if (talking && d < 3 && o.how !== 'sit') o.f.play('talk', { fade: .3 }); else if (!talking && o.f.clip === 'talk') o.f.play(o.how, { fade: .4 }); o.f.pose(o.f.stoop, o.look, talking && o.how === 'sit' ? -14 : 0); if (d < 60) o.f.update(step); }
+    for (const b of beasts) { const d = Math.hypot(P.x - b.x, P.z - b.z); if (!b.gone) b.f.group.visible = d < 125; b.update(step, P); if (!b.seen && d < 27 && !paused) { v3.set(b.x, hAt(b.x, b.z) + .5, b.z).project(camera); if (v3.z < 1 && Math.abs(v3.x) < .9 && Math.abs(v3.y) < .95) { beasts.forEach(q => { if (q.f.kind === b.f.kind) q.seen = true; }); opt.onSee && opt.onSee(b.f.kind, b.f.label); } } if (b.spooked) { b.spooked = false; for (const q of beasts) if (q !== b && q.f.kind === b.f.kind && Math.hypot(q.x - b.x, q.z - b.z) < 16) setTimeout(() => alive && q.startle(P), 80 + R() * 500); } }
+    // camera: at your shoulder, looking where you're headed (portrait: the horizon sits high); closer when someone's talking
+    const bx = Math.sin(yaw), bz = Math.cos(yaw);
+    if (focus && focus.who) { const w = focus.who, dx = P.x - w.x, dz = P.z - w.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, seat = w.how === 'sit' ? .46 : 0, H = w.f.height, y = hAt(w.x, w.z), k = opt.wide || camera.aspect > .8 ? .8 : 1; wantAt.set(w.x + ux * 2.55 * k - uz * .78, y + H * .93 - seat * .8, w.z + uz * 2.55 * k + ux * .78); wantTo.set(w.x, y + H * .60 - seat, w.z); }
+    else if (focus) { wantAt.set(P.x + bx * 3.6 + bz * 1.1, P.y + 2.0, P.z + bz * 3.6 - bx * 1.1); wantTo.set(P.x - bx * .8, P.y + .25, P.z - bz * .8); }
+    else { wantAt.set(P.x + bx * 5.9 + bz * .55, P.y + 2.95, P.z + bz * 5.9 - bx * .55); wantTo.set(P.x - bx * 9, P.y + .75, P.z - bz * 9); }
+    wantAt.y = Math.max(wantAt.y, hAt(wantAt.x, wantAt.z) + (focus ? .8 : 1.5)); const ck = camSet && !RM ? 1 - Math.exp(-step * (focus ? 4.2 : 7)) : 1; camAt.lerp(wantAt, ck); camTo.lerp(wantTo, ck); camSet = true;
+    if (dev.cam === 'top') { camera.position.set(P.x + bx * .01, P.y + 150, P.z + bz * .01); camera.lookAt(P.x, P.y, P.z); }
+    else if (dev.cam === 'high') { camera.position.set(P.x + bx * 34, P.y + 26, P.z + bz * 34); camera.lookAt(P.x - bx * 10, P.y, P.z - bz * 10); }
+    else { camera.position.copy(camAt); camera.lookAt(camTo); }
+    if (dev.cam && dev.cam !== 'follow') scene.fog.far = 1000; camera.updateMatrixWorld();
+    /* light: the shadows cover the ground ahead of you, moved in whole texels so they don't crawl */
+    const tx = 52 / 1024, q = 16; v3.set(P.x - bx * q, 0, P.z - bz * q); v3.x = Math.round(v3.x / tx) * tx; v3.z = Math.round(v3.z / tx) * tx; v3.y = hAt(v3.x, v3.z); sun.target.position.copy(v3); sun.position.copy(v3).addScaledVector(SUN, 80);
+    if (night) { if (focus && focus.who) lamp.position.set((P.x + focus.who.x) / 2 - bz * .5, P.y + 1.5, (P.z + focus.who.z) / 2 + .3); else lamp.position.set(P.x + Math.cos(myHead) * .4 + Math.sin(myHead) * .5, P.y + 1.0, P.z - Math.sin(myHead) * .4 + Math.cos(myHead) * .5); }
+    const gu = grass.material.uniforms; gu.uP.value.copy(P); gu.uC.value.set(P.x - bx * GL * .20, P.z - bz * GL * .20); gu.uLamp.value.set(lamp.position.x, lamp.position.y, lamp.position.z, night ? 1.3 : 0);
     for (const g of glints) { const f = .85 + .15 * Math.sin(t * 4 + g.k); g.g.scale.set(2.2 * f, 2.2 * f, 1); }
-    if (storm.visible) { storm.position.x = -340 + stormP * 300; storm.children.forEach((c, i) => c.position.z += Math.sin(t * .2 + i) * .02); }
+    for (const m of smoke) { const k = (t * .16 + m.k) % 1; m.s.position.set(m.at.x + k * k * 2.2 * U.wind.value, m.at.y + .8 + k * 2.6, m.at.z + Math.sin(k * 5 + m.k * 9) * .2); m.s.scale.setScalar((.4 + k * 1.5) * (1 - k * .75)); }
+    if (clouds.visible) { clouds.position.x = -340 + stormP * 300; clouds.children.forEach((q, i) => q.position.z += Math.sin(t * .2 + i) * .02); }
+    if (falling) { const a = clamp((stormP - .45) / .5, 0, 1); falling.visible = clouds.visible && a > .02; const f = falling.material.uniforms; f.uA.value = a * .85; f.uC.value.copy(camera.position); }
+    renderer.info.reset();
     if (dev.raw) { renderer.setRenderTarget(null); renderer.render(scene, camera); }      // dev: the land without the print
-    else { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
-    if (post.uniforms.fade.value > 0 && !transitioning) post.uniforms.fade.value = Math.max(0, post.uniforms.fade.value - .06);
+    else press.render(scene, camera, now);
+    const fade = press.uniforms.fade; if (fade.value > 0 && !transitioning) fade.value = Math.max(0, fade.value - .06);
     // pins over what you can see
     const r = cv.getBoundingClientRect();
     for (const s of slots) { const el = opt.pins && opt.pins[s.key]; if (!el) continue; const done = opt.isDone && opt.isDone(s.key);
-      v3.set(s.pos.x, s.pos.y + (s.kind === 'exit' ? 9 : s.kind === 'person' ? 4.4 : 2.6), s.pos.z).project(camera); const dist = Math.hypot(P.x - s.pos.x, P.z - s.pos.z);
-      const vis = v3.z < 1 && Math.abs(v3.x) < 1.1 && v3.y < 1.1 && !done && (dev.far || (dist < (pal === PN ? 45 : 130) && !(s.kind === 'hazard' && pal === PN)));
+      v3.set(s.pos.x, s.pos.y + (s.kind === 'exit' ? 7.4 : s.kind === 'shelter' ? 4 : s.kind === 'person' ? 2.6 : 2.2), s.pos.z).project(camera); const dist = Math.hypot(P.x - s.pos.x, P.z - s.pos.z);
+      const vis = !focus && v3.z < 1 && Math.abs(v3.x) < 1.1 && v3.y < 1.1 && !done && (dev.far || (dist < (night ? 45 : 130) && !(s.kind === 'hazard' && night)));
       el.style.opacity = vis ? 1 : 0; el.style.pointerEvents = vis ? 'auto' : 'none';
       el.style.transform = `translate(${((v3.x + 1) / 2 * r.width).toFixed(0)}px,${((1 - v3.y) / 2 * r.height).toFixed(0)}px) translate(-50%,-100%)`; }
   }
-  let transitioning = false;
-  requestAnimationFrame(tick);
+  if (opt.steady) setLevel(opt.steady - 1); weather(typeof opt.storm === 'string' ? opt.storm : 'thunderstorm'); requestAnimationFrame(tick);
   return {
-    slots, size: S,
-    debug() { return { P: [P.x, P.y, P.z].map(v => +v.toFixed(1)), target: target && [target.x, target.z].map(v => +v.toFixed(1)), paused, slots: slots.map(s => [s.key, +s.pos.x.toFixed(0), +s.pos.z.toFixed(0), +Math.hypot(P.x - s.pos.x, P.z - s.pos.z).toFixed(0)]) }; },
-    devChanged() { setInks(dayFrac, pal === PN); },
-    teleport(key) { const s = slots.find(q => q.key === key); if (!s) return; P.set(s.pos.x + 3, hAt(s.pos.x + 3, s.pos.z + 3), s.pos.z + 3); target = null; near.delete(key); },
+    slots, size: S, beasts, folk, me, herd,
+    debug() { return { P: [P.x, P.y, P.z].map(v => +v.toFixed(1)), target: target && [target.x, target.z].map(v => +v.toFixed(1)), paused, level, frame: +(slow * 1000).toFixed(0), tris: renderer.info.render.triangles, calls: renderer.info.render.calls, beasts: beasts.map(b => `${b.f.kind}:${b.state}:${Math.round(b.x)},${Math.round(b.z)}`), folk: folk.map(o => `${o.s.key}:${o.how}`), slots: slots.map(s => [s.key, +s.pos.x.toFixed(0), +s.pos.z.toFixed(0), +Math.hypot(P.x - s.pos.x, P.z - s.pos.z).toFixed(0)]) }; },
+    devChanged() { setHour(); }, setLevel,
+    teleport(key, dx = 3, dz = 3) { const s = slots.find(q => q.key === key); if (!s) return; P.set(s.pos.x + dx, hAt(s.pos.x + dx, s.pos.z + dz), s.pos.z + dz); target = null; camSet = false; near.delete(key); },
+    place(x, z, y) { P.set(x, hAt(x, z), z); if (y !== undefined) { yaw = y; myHead = y + Math.PI; } target = null; camSet = false; },
     walkToSlot(key) { const s = slots.find(q => q.key === key); if (!s) return; near.delete(key); walkTo(s.pos.x, s.pos.z); },
-    pause(v) { paused = v; if (v) target = null; },
+    pause(v) { paused = v; if (v) target = null; else focus = null; },
+    /* move in on what you've walked up to: the person's face, or you kneeling over the thing */
+    focus(key) { const s = slots.find(q => q.key === key); if (s && s.kind !== 'minigame') focus = { kind: s.kind, who: s.who && !s.who.gone ? s.who : null }; },
+    startle(kind) { beasts.forEach(b => { if (b.f.kind === kind) setTimeout(() => alive && b.startle(P), R() * 700); }); },
+    hurt() { if (hurting) return; hurting = true; const c = me.clip; me.once('hurt', () => { hurting = false; }); setTimeout(() => { hurting = false; }, 1600); },
+    /* how you carry yourself: 0 upright .. 1 nearly struck from the record */
+    burden(k) { stoopBy = clamp(k, 0, 1) * 16; },
     release(key) { /* step back out of a slot's circle so declining doesn't re-ask at once */ near.add(key); },
-    hide(key) { if (marks[key]) marks[key].visible = false; },
-    setDay(frac, night) { dayFrac = frac; setInks(frac, night); },
-    setStorm(p, on) { stormP = clamp(p, 0, 1); storm.visible = !!on; setInks(dayFrac, pal === PN); },
-    flash() { if (RM) return; post.uniforms.fade.value = .7; },
+    hide(key) { const s = slots.find(q => q.key === key); if (s && s.who) return;     /* people stay where they are when you've finished with them */ if (marks[key] && s && s.kind !== 'shelter') marks[key].visible = false; },
+    setDay(frac, n) { dayFrac = frac; night = !!n; setHour(); },
+    setStorm(p, on, kind) { if (kind && kind !== stormKind) weather(kind); stormP = on ? clamp(p, 0, 1) : 0; clouds.visible = !!on; setHour(); },
+    flash() { if (RM) return; press.uniforms.fade.value = .7; },
     /* into a sitting: the inks slide out of register and the land drains to one ink */
-    misregister(ms = 750) { transitioning = true; return new Promise(res => { const t0 = performance.now(); const go = now => { const k = Math.min(1, (now - t0) / (RM ? 1 : ms)), e = k * k;
-      post.uniforms.offs.value.forEach((v, i) => v.set(offs0[i].x + (i ? (i % 2 ? 1 : -1) * e * 42 : 0), offs0[i].y + (i ? (i > 2 ? 1 : -1) * e * 26 : 0)));
-      post.uniforms.fade.value = Math.max(0, (k - .55) / .45); if (k < 1) requestAnimationFrame(go); else res(); }; requestAnimationFrame(go); }); },
-    destroy() { alive = false; ro.disconnect(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); renderer.dispose(); renderer.forceContextLoss(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); },
+    misregister(ms = 750) { transitioning = true; return new Promise(res => { const t0 = performance.now(); const go = now => { const k = Math.min(1, (now - t0) / (RM ? 1 : ms)); press.slip(k * k);
+      press.uniforms.fade.value = Math.max(0, (k - .55) / .45); if (k < 1) requestAnimationFrame(go); else res(); }; requestAnimationFrame(go); }); },
+    destroy() { alive = false; ro.disconnect(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); me.dispose(); folk.forEach(o => o.f.dispose()); beasts.forEach(b => b.f.dispose()); grass.userData.tex.dispose(); press.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
-root.HWANDER = { mount };
+root.HWANDER = { mount, GRASS, LEVELS };
 })(typeof window !== 'undefined' ? window : globalThis);

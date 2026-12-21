@@ -47,9 +47,32 @@ Nebraska's four ecoregions (tallgrass, mixed-grass, Sandhills, shortgrass), and 
 | The Missouri bluffs | yes | 350-year-old bur oaks; eastern deciduous forest at its western edge |
 | Pine Ridge, shortgrass and badlands, Niobrara, Rainwater Basin, Loess Canyons, the salt marshes at Lincoln | not yet | One sourced find each so far; built in Blender, ready to export when routes branch north and south |
 
+## The people
+
+Everyone you meet is a 3D figure built from one kit: one skeleton, 49 parts (hair, hats, coats, aprons, boots, things to carry) and 11 movements. The kit is one 1.3 MB file, however many people there are.
+
+- **The face is your drawing.** The ink is lifted off the paper and laid on the 3D head, lined up at the eyes, chin and sides.
+- **The body follows the drawing.** `LOOKS` in `prototypes/sitting/people.js` says, for each drawing, what they wear, how they're built and how they stand. Skin, build, stoop and pace vary a little with each generated person.
+- **You** are generated the same way from the collector's name and age, seen from behind. Low standing bends your back, and you flinch when you're hurt.
+- **The people waiting at the roads' ends** are the tellers you'd sit with, so you can see who's there before you choose.
+- Tellers from Native nations wear the same contemporary clothes as everyone else. Their look comes only from the drawing.
+
+`cast.html` is a turntable of every person, animal and movement, opened from the dev panel (**The cast, up close**). It isn't part of play.
+
+## The animals
+
+Crane, meadowlark, bison, coyote, jackrabbit, pronghorn and box turtle, each only in the biomes where it belongs (`RANGE` in `animals.js`). They graze, look up, and run or fly if you come too close. Seeing one adds a Field Guide page with a sourced fact. They cost no daylight and change no odds.
+
+## The picture
+
+- Shadows, a pen line around shapes, grass that bends in the wind and around your legs, water, smoke and falling weather.
+- The camera follows over your shoulder and moves in when you stop to talk.
+- If a phone can't keep up, the picture steps down one level at a time: resolution, then grass, then shadows (`LEVELS` in `wander.js`).
+- If the 3D files don't load, that stop uses the older fork screen, and the next stop tries again.
+
 ## Transitions
 
-- **Into a sitting:** the five inks slide out of register and the land drains to paper before the sitting opens.
+- **Into a sitting:** the camera holds on the teller's face, then the five inks slide out of register and the land drains to paper before the sitting opens.
 - **Into the crane count:** the print peels up off the press, and the count is underneath.
 - **Back to the land:** the print settles back down.
 - **Between Wanders:** the next place prints in from paper.

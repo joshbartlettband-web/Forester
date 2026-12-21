@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The cast</title>
+<style>
+:root{--ink:#16131c;--paper:#f0e8d6;--pink:#ff5fa2}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#1b1628;color:var(--paper);font:14px/1.35 system-ui,sans-serif}
+#v{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#name{position:fixed;left:16px;top:14px;margin:0;font-size:19px;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:7px 11px;max-width:calc(100% - 32px)}#name small{display:block;font-size:12px;opacity:.75}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:linear-gradient(#0000,#14101de8 28%)}
+button,select{font:13px/1 system-ui;min-height:36px;padding:8px 11px;border:2px solid var(--ink);border-radius:7px;background:var(--paper);color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--pink)}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+</style></head><body>
+<canvas id="v" aria-label="The cast in three dimensions. Drag to turn, swipe or use the buttons to meet the next one."></canvas>
+<h1 id="name"></h1>
+<div id="bar"><button id="prev">Back</button><button id="next">Next</button><button id="all" aria-pressed="false">Everyone</button><button id="kind">Animals</button><select id="clip" aria-label="Movement"></select><select id="light" aria-label="Hour"><option>dawn</option><option selected>day</option><option>gold</option><option>night</option></select><button id="print" aria-pressed="true">Print</button><button id="face">Face</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="walk.js"></script><script src="inkpass.js"></script><script src="people.js"></script><script src="animals.js"></script>
+<script>
+/* The cast, on a turntable: every drawing's body, every animal, every clip. For looking and refining; not part of play. */
+(async()=>{const $=s=>document.querySelector(s),P=HPEOPLE,cv=$('#v'),ren=new THREE.WebGLRenderer({canvas:cv}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,200);
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(-4,7,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:8,bottom:-8,far:40});ren.shadowMap.enabled=true;scene.add(sun,new THREE.AmbientLight(0xffffff,.5));
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshLambertMaterial({color:0xc8c8c8}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+let hold=false,press,light='day',print=true,yaw=.35,zoom=0,all=false,kind='people',i=0,figs=[],clipName='idle',want=0;
+const LIST={people:['you',...Object.keys(P.LOOKS)],animals:window.HANIMALS?Object.keys(HANIMALS.KINDS):[]};
+const src=n=>['face1','face2','face3','face-curls','face-spikes','face-grin','face-bun','face-bald','sheriff'].includes(n)?`sketches/${n}.png`:`sketches/drawn-${n}.png`;
+const make=async n=>kind==='animals'?HANIMALS.make(n,P.hash(n)):n==='you'?P.collector({name:'Somebody '+Math.floor(want*7+3),age:[23,71,16,52][want%4]},want):P.person(P.LOOKS[n],{src:src(n),seed:P.hash(n)});
+function size(){const d=Math.min(2,devicePixelRatio||1),w=innerWidth,h=innerHeight;ren.setPixelRatio(d);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();press.resize(Math.round(w*d),Math.round(h*d),d)}
+function ink(){if(press)press.dispose();press=HINK.make(THREE,ren,{seed:3,light});scene.background=press.hour(1,light==='night').sky;press.uniforms.fade.value=0;size()}
+async function show(){const token=++want;const names=all?LIST[kind]:[LIST[kind][i]],made=[];for(const n of names)made.push(await make(n));if(token!==want&&!all){made.forEach(f=>f.dispose());return}
+  figs.forEach(f=>f.dispose());figs=made;const cols=innerWidth<innerHeight?5:Math.ceil(made.length/3);
+  made.forEach((f,k)=>{scene.add(f.group);if(all)f.group.position.set((k%cols-(cols-1)/2)*(kind==='animals'?2.6:.95),0,-Math.floor(k/cols)*(kind==='animals'?3:1.7))});
+  const clips=made[0].clips||['idle','walk','hurry','talk','listen','sit','wave','crouch','look','hurt','brace'];if(!clips.includes(clipName))clipName=clips[0];$('#clip').innerHTML=clips.map(c=>`<option ${c===clipName?'selected':''}>${c}</option>`).join('');move();
+  $('#name').innerHTML=all?`${kind==='people'?'Everyone on the road':'The animals'}<small>${made.length} figures</small>`:`${names[0]}<small>${made[0].triangles.toLocaleString()} triangles</small>`;$('#kind').textContent=kind==='people'?'Animals':'People'}
+function move(){figs.forEach((f,k)=>{f.play(clipName,{at:all?(k*.37)%1:0});if(f.extras&&f.extras['seat-crate'])f.extras['seat-crate'].visible=clipName==='sit';if(f.extras&&f.extras['carry-lantern'])f.extras['carry-lantern'].visible=light==='night'})}
+$('#next').onclick=()=>{all=false;$('#all').setAttribute('aria-pressed',false);i=(i+1)%LIST[kind].length;show()};$('#prev').onclick=()=>{all=false;$('#all').setAttribute('aria-pressed',false);i=(i+LIST[kind].length-1)%LIST[kind].length;show()};
+$('#all').onclick=e=>{all=!all;e.target.setAttribute('aria-pressed',all);show()};$('#kind').onclick=()=>{if(!LIST.animals.length)return;kind=kind==='people'?'animals':'people';i=0;zoom=0;show()};$('#clip').onchange=e=>{clipName=e.target.value;move()};$('#light').onchange=e=>{light=e.target.value;ink();move()};
+$('#print').onclick=e=>{print=!print;e.target.setAttribute('aria-pressed',print)};$('#face').onclick=()=>{zoom=zoom?0:1};
+let drag=null;cv.onpointerdown=e=>{drag={x:e.clientX,y:yaw}};addEventListener('pointermove',e=>{if(drag)yaw=drag.y-(e.clientX-drag.x)*.01});addEventListener('pointerup',()=>drag=null);addEventListener('resize',size);
+ink();await show();let last=performance.now();window.cast={at(c,t){hold=true;clipName=c;figs.forEach(f=>f.play(c,{fade:0}));move();figs.forEach(f=>f.seek(t))},pose(c,l){clipName=c||clipName;if(l){light=l;ink()}move()},get figs(){return figs},set yaw(v){yaw=v},set zoom(v){zoom=v},set i(v){i=v;all=false;show()},LIST,cam};
+(function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000||0);last=now;if(!hold)figs.forEach(f=>f.update(dt));const big=all?(innerWidth<innerHeight?13:kind==='animals'?17:13):(figs[0]&&figs[0].height?figs[0].height*(innerWidth<innerHeight?2.7:2.4)+.6:5),z=zoom&&!all?1.25:big,y=zoom&&!all?(figs[0].bones&&figs[0].bones.head?figs[0].bones.head.getWorldPosition(new THREE.Vector3()).y+.09*figs[0].height/1.8:figs[0].height*.8):all?.7:figs[0]?figs[0].height*.42:.8;
+  cam.position.set(Math.sin(yaw)*z,y+(all?2.6:zoom?.05:z*.10),Math.cos(yaw)*z);cam.lookAt(0,y,all?-2:0);print?press.render(scene,cam,now):(ren.setRenderTarget(null),ren.render(scene,cam))})(last)})();
+</script></body></html>
