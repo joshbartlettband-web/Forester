@@ -13,20 +13,29 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), T2 = Math.PI * 2;
 /* ground: which marks the land carries. far: the horizon [height, bumpiness, how ragged with trees] */
 const LAND = {
   forest: { litter: 1, far: [.030, 1.2, 1] }, sandhills: { sand: 1, far: [.055, 2.2, .06] }, loup: { far: [.050, 1.4, .35] },
-  platte: { far: [.016, .8, .8] }, pivots: { rows: 1, far: [.012, .5, .45] }, bluffs: { litter: .5, far: [.070, 1.7, .7] } };
+  platte: { far: [.016, .8, .8] }, pivots: { rows: 1, far: [.012, .5, .45] }, bluffs: { litter: .5, far: [.070, 1.7, .7] },
+  pineridge: { litter: .6, strata: .7, far: [.085, 2.6, .8] }, shortgrass: { strata: 1, crack: .6, far: [.060, 3.4, 0] }, niobrara: { litter: .5, strata: .5, far: [.060, 1.5, .8] },
+  rainwater: { crack: 1, far: [.010, .4, .4] }, loess: { steps: 1, far: [.075, 2.4, .3] }, saline: { crack: 1, far: [.014, .7, .6] } };
 /* sown each walk: [plant, how many, where]. clump: grows in patches of about that many; near: only within that many
-   meters of the path; wet: at the water's edge; sand: on open sand; field: planted in rows, off the path */
+   meters of the path; wet: at the water's edge; sand: on open sand; bare: only where nothing else will grow (clay, salt, burned
+   ground); field: planted in rows, off the path */
 const SOWN = {
   forest: [['seedling', 90, { rows: 2.4, near: 26 }], ['stump', 26, {}], ['log', 16, {}], ['coneflower', 60, { clump: 5, near: 14 }], ['bluestem', 90, { clump: 4 }]],
   sandhills: [['bluestem', 240, { clump: 6 }], ['sunflower', 190, { clump: 7, near: 22 }], ['penstemon', 60, { clump: 4, sand: 1 }], ['pricklypear', 60, { clump: 3 }]],
   loup: [['cattail', 200, { clump: 9, wet: 1 }], ['milkweed', 110, { clump: 5, near: 26 }], ['bluestem', 220, { clump: 6 }], ['coneflower', 110, { clump: 6, near: 18 }], ['stone', 26, {}]],
   platte: [['cattail', 260, { clump: 10, wet: 1 }], ['bluestem', 260, { clump: 7 }], ['milkweed', 90, { clump: 5, near: 26 }], ['log', 14, { wet: 1 }]],
   pivots: [['corn', 1500, { field: 1 }], ['sunflower', 150, { clump: 7, near: 8 }], ['bale', 20, {}], ['milkweed', 60, { clump: 4, near: 10 }]],
-  bluffs: [['bluestem', 260, { clump: 7 }], ['coneflower', 150, { clump: 7, near: 20 }], ['milkweed', 70, { clump: 4 }], ['log', 26, {}], ['stone', 40, { clump: 2 }]] };
-const FENCED = { sandhills: ['fence'], loup: ['fence'], pivots: ['fence', 'poles'] };
+  bluffs: [['bluestem', 260, { clump: 7 }], ['coneflower', 150, { clump: 7, near: 20 }], ['milkweed', 70, { clump: 4 }], ['log', 26, {}], ['stone', 40, { clump: 2 }]],
+  pineridge: [['bluestem', 150, { clump: 5 }], ['yucca', 60, { clump: 3 }], ['slab', 46, { clump: 2 }], ['log', 34, {}], ['seedling', 60, { clump: 5, near: 30 }], ['coneflower', 60, { clump: 5, near: 16 }]],
+  shortgrass: [['mound', 40, { clump: 5, near: 34 }], ['pricklypear', 120, { clump: 4 }], ['slab', 44, { clump: 2 }], ['stone', 60, { clump: 3 }]],
+  niobrara: [['fern', 260, { clump: 9 }], ['cattail', 90, { clump: 7, wet: 1 }], ['bluestem', 140, { clump: 5 }], ['stone', 70, { clump: 3 }], ['log', 24, {}], ['coneflower', 60, { clump: 5, near: 16 }]],
+  rainwater: [['cattail', 420, { clump: 11, wet: 1 }], ['corn', 620, { field: 1 }], ['milkweed', 80, { clump: 5, near: 26 }], ['sunflower', 90, { clump: 6, near: 16 }], ['bluestem', 140, { clump: 6 }]],
+  loess: [['bluestem', 240, { clump: 6 }], ['yucca', 80, { clump: 3 }], ['sunflower', 80, { clump: 5, near: 20 }], ['stump', 34, {}], ['log', 16, { bare: 1 }], ['bluestem', 26, { bare: 1 }]],
+  saline: [['saltwort', 460, { clump: 12, bare: 1 }], ['cattail', 160, { clump: 9, wet: 1 }], ['bluestem', 200, { clump: 6 }], ['milkweed', 60, { clump: 4, near: 20 }], ['sunflower', 60, { clump: 5, near: 14 }]] };
+const FENCED = { sandhills: ['fence'], loup: ['fence'], pivots: ['fence', 'poles'], shortgrass: ['fence'], rainwater: ['fence', 'poles'], loess: ['fence'], saline: ['poles'] };
 /* how far off each thing is drawn, in meters: [detailed, at all] */
-const REACH = { tree: [21, 215], yucca: [0, 52], corn: [0, 21], bale: [0, 130], stone: [0, 60], log: [0, 70], stump: [0, 55], crane: [0, 130], fencepost: [0, 95], pole: [0, 215], farmstead: [0, 400], herb: [0, 38] };
-const TREE = { pine: 1, cedar: 1, cottonwood: 1, oak: 1, birch: 1 };
+const REACH = { tree: [21, 215], yucca: [0, 52], corn: [0, 21], bale: [0, 130], stone: [0, 60], log: [0, 70], stump: [0, 55], crane: [0, 130], fencepost: [0, 95], pole: [0, 215], farmstead: [0, 400], mound: [0, 75], slab: [0, 90], sage: [0, 60], herb: [0, 38] };
+const TREE = { pine: 1, cedar: 1, cottonwood: 1, oak: 1, birch: 1, snag: 1 };
 
 const NOISE = `float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}`;
@@ -63,15 +72,19 @@ function groundMaterial(U, map, S, water, biome) { const L = LAND[biome] || {}, 
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = s => { s.uniforms.uT = U.t; s.uniforms.uCam = U.cam; s.uniforms.uShade = U.shade; s.uniforms.uMap = { value: map.tex }; pass(s);
     s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vW,vN3;uniform vec3 uCam;uniform float uT,uShade;uniform sampler2D uMap;${NOISE}${SHADE}
-      float land(float g){vec2 w=vW.xz;float far=length(vW-uCam),near=1.-smoothstep(9.,34.,far),mid=1.-smoothstep(45.,110.,far);
+      float land(float g,float bare){vec2 w=vW.xz;float far=length(vW-uCam),near=1.-smoothstep(9.,34.,far),mid=1.-smoothstep(45.,110.,far);
         float sd=(texture2D(uMap,w/${S.toFixed(1)}+.5).r-.5)*7.97,slope=1.-normalize(vN3).y,n1=vn(w*.11),n2=vn(w*.75);
         g*=.86+.28*n1;
         float sand=${f(L.sand)}*smoothstep(.020,.050,slope);
         g=mix(g,.88,sand*.8);g-=sand*near*.13*smoothstep(.1,.8,sin(dot(w,vec2(3.9,7.2))+n2*4.+n1*9.));
         float rows=${f(L.rows)};if(rows>0.){vec2 q=step(.5,fract((floor(w.x/62.)+floor(w.y/54.))*.5))>.5?w.yx:w;float pass_=step(.5,fract(q.x/18.));g*=1.+rows*mid*(pass_*.20-.10);float r=abs(fract(q.x/.76)-.5)*2.;g*=1.-rows*near*.34*smoothstep(.45,.75,r)*(.6+.6*vn(q*vec2(1.3,5.)));}
         float lit=${f(L.litter)};g*=1.-lit*near*.20*step(.62,vn(w*vec2(5.,2.3)+n2*3.));
+        /* bare ground: clay in its beds, mud and salt in their cracks, a burn in its ash */
+        float beds=${f(L.strata)}*smoothstep(.06,.20,slope)*max(bare,.35+.65*smoothstep(.12,.3,slope));if(beds>0.){float h=vW.y+n1*.55+(n2-.5)*.10;float b=fract(h*.62),thin=fract(h*1.9+.3);g=mix(g,.86-.34*smoothstep(.46,.54,b)+.16*step(.80,thin)-.10*near*step(.6,vn(vec2(dot(w,vec2(1.,1.)),h*.4)*3.)),beds*.85);}
+        float cr=${f(L.crack)}*bare*near;if(cr>0.){vec2 q=w*1.25+vec2(n2,n1)*.5,i0=floor(q),f0=fract(q);float d1=9.,d2=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),pt=o+vec2(h2(i0+o),h2(i0+o+31.))*.8+.1-f0;float dd=dot(pt,pt);if(dd<d1){d2=d1;d1=dd;}else if(dd<d2)d2=dd;}g-=cr*.34*(1.-smoothstep(.02,.10,sqrt(d2)-sqrt(d1)));}
+        float cat=${f(L.steps)}*(1.-bare)*smoothstep(.16,.30,slope)*mid;if(cat>0.){float h=fract(vW.y*1.25+n1*.9);g*=1.-cat*(.30*smoothstep(.62,.74,h)*(1.-smoothstep(.88,.98,h)));}
         /* tufts too far off to stand up: a scatter of short marks */
-        vec2 c=w/1.35,ci=floor(c),cf=fract(c)-.5;float hh=h2(ci);cf-=vec2(h2(ci+7.),h2(ci+13.))*.5-.25;g*=1.-(1.-sand)*(1.-rows*.8)*mid*smoothstep(12.,26.,far)*.36*step(.42,hh)*(1.-smoothstep(.10,.20,length(cf*vec2(.7,1.3))));
+        vec2 c=w/1.35,ci=floor(c),cf=fract(c)-.5;float hh=h2(ci);cf-=vec2(h2(ci+7.),h2(ci+13.))*.5-.25;g*=1.-(1.-sand)*(1.-bare)*(1.-rows*.8)*mid*smoothstep(12.,26.,far)*.36*step(.42,hh)*(1.-smoothstep(.10,.20,length(cf*vec2(.7,1.3))));
         /* the road: two worn tracks with grass between, ragged at the edges */
         float e=sd+(vn(w*.33)-.5)*.8+(vn(w*2.6)-.5)*.40*near,worn=1.-smoothstep(-.20,.40,e),crown=1.-smoothstep(-1.38,-1.02,sd+(vn(w*1.7)-.5)*.22);
         float road=.90-.10*n2-near*.16*step(.70,vn(w*6.5));road=mix(road,g*.94,crown*.72);
@@ -79,7 +92,7 @@ function groundMaterial(U, map, S, water, biome) { const L = LAND[biome] || {}, 
         /* wet ground along the water */
         float up=vW.y-(${f(water)});g=mix(g,.42,(1.-smoothstep(.02,.34,up+(n2-.5)*.2))*.85);g-=(1.-smoothstep(.3,1.1,up))*near*.10*smoothstep(.2,.8,sin(up*26.+n2*4.));
         return clamp(g,.04,1.)*(1.-.30*uShade*cloudOver(w,uT));}
-      void main() {`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=vec3(land(diffuseColor.r));'); };
+      void main() {`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=vec3(land(diffuseColor.r,clamp(1.-diffuseColor.b/max(diffuseColor.r,.01),0.,1.)));'); };
   return m; }
 
 function waterMaterial(U) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -132,7 +145,7 @@ function sky(scene, U, biome, seed) { const far = (LAND[biome] || LAND.loup).far
   return { u, follow(cam) { const t = Math.tan(cam.fov * Math.PI / 360); u.uF.value.set(t * cam.aspect, t); u.uV.value.copy(cam.matrixWorld); } }; }
 
 /* ---------- planting ---------- */
-async function plant(o) { const { scene, U, R, biome, S, hAt, map, slots, water, given, loader } = o, G = await load(loader), half = S / 2, items = {}, wires = [];
+async function plant(o) { const { scene, U, R, biome, S, hAt, map, slots, water, given, loader, bareAt = () => 0, solid = [] } = o, G = await load(loader), half = S / 2, items = {}, wires = [];
   const add = (k, x, z, s, yaw) => (items[k] = items[k] || []).push({ x, z, y: hAt(x, z), s: s ?? .8 + R() * .5, yaw: yaw ?? R() * T2, v: R() < .5 ? 0 : 1 });
   const slope = (x, z) => Math.hypot(hAt(x + 1, z) - hAt(x - 1, z), hAt(x, z + 1) - hAt(x, z - 1)) / 2, clear = (x, z, r) => Math.abs(x) < half - 3 && Math.abs(z) < half - 3 && slots.every(s => Math.hypot(s.pos.x - x, s.pos.z - z) > r);
   for (const k in given) { const p = given[k]; for (let i = 0; i < p.length; i += 5) add(k, p[i], -p[i + 1], p[i + 4], p[i + 3]); }
@@ -140,7 +153,7 @@ async function plant(o) { const { scene, U, R, biome, S, hAt, map, slots, water,
     if (w.field) { const x0 = map.at(24, 10) > 8 ? 9 : -46, z0 = -34; let c = 0; for (let x = x0; x < x0 + 56 && c < n; x += 1.52) for (let z = z0; z < z0 + 62 && c < n; z += 1.15) if (map.at(x, z) > 3.4 && clear(x, z, 7.5)) { c++; add(k, x + (R() - .5) * .12, z + (R() - .5) * .2, .82 + R() * .3); } continue; }
     let left = n; for (let q = 0; q < n * 14 && left > 0; q++) { let x = (R() - .5) * (S - 8), z = (R() - .5) * (S - 8); if (w.rows) x = Math.round(x / w.rows) * w.rows + (R() - .5) * .3; const m = w.clump ? 1 + Math.floor(R() * w.clump * 1.6) : 1, sp = w.clump ? 1.1 + m * .22 : 0;
       for (let j = 0; j < m && left > 0; j++) { const a = R() * T2, d = Math.sqrt(R()) * sp, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, sd = map.at(px, pz), up = hAt(px, pz) - water;
-        if (sd < (k === 'log' || k === 'bale' || k === 'stone' ? 2 : .55) || (w.near && sd > w.near) || !clear(px, pz, 3.2) || (w.wet ? up < -.12 || up > .75 : up < .3) || (w.sand ? slope(px, pz) < .19 : slope(px, pz) > .55)) continue; add(k, px, pz); left--; } } }
+        if (sd < (k === 'log' || k === 'bale' || k === 'stone' ? 2 : .55) || (w.near && sd > w.near) || !clear(px, pz, 3.2) || (w.wet ? up < -.12 || up > .75 : up < .3) || (w.sand ? slope(px, pz) < .19 : slope(px, pz) > .55) || (w.bare ? bareAt(px, pz) < .6 : !w.wet && k !== 'slab' && k !== 'stone' && bareAt(px, pz) > .35)) continue; add(k, px, pz); left--; } } }
   /* fences and line poles, from edge to edge, with a gap where the road goes through */
   for (const kind of FENCED[biome] || []) { const pole = kind === 'poles', gap = pole ? 34 : 4.2, k = pole ? 'pole' : 'fencepost', tops = pole ? [8.3] : [.45, .8, 1.15], along = pole ? half - 14 : 10 + R() * 16, tilt = (R() - .5) * .12; let last = null;
     for (let t = -half + 5; t < half - 4; t += gap) { const x = pole ? along : t, z = pole ? t : along + t * tilt; if (map.at(x, z) < (pole ? 2 : 1.6) || !clear(x, z, pole ? 3 : 5) || hAt(x, z) < water + .2) { last = pole ? last : null; continue; } const yaw = pole ? 0 : R() * T2; add(k, x, z, 1, yaw); const p = [x, hAt(x, z), z];
@@ -151,10 +164,10 @@ async function plant(o) { const { scene, U, R, biome, S, hAt, map, slots, water,
   /* one instanced mesh per model; which plants are in it is worked out again as you move */
   const kinds = [], proxy = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), sc = new THREE.Vector3(), mats = { tree: plantMaterial(U, true, 0) };
   const inst = (geo, mat, n, cast, get) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = get; m.count = 0; scene.add(m); return m; };
-  for (const k in items) { const n = items[k].length, tree = !!TREE[k], [near, far] = REACH[k] || (tree ? REACH.tree : REACH.herb), stiff = ['bale', 'stone', 'log', 'stump', 'fencepost', 'pole', 'farmstead'].includes(k); if (!G[k + '0']) continue;
+  for (const k in items) { const n = items[k].length, tree = !!TREE[k], [near, far] = REACH[k] || (tree ? REACH.tree : REACH.herb), stiff = ['bale', 'stone', 'log', 'stump', 'fencepost', 'pole', 'farmstead', 'mound', 'slab'].includes(k); if (!G[k + '0']) continue;
     const mat = tree ? mats.tree : stiff ? (mats.stiff = mats.stiff || plantMaterial({ ...U, wind: { value: 0 } }, true, 0)) : (mats[far] = mats[far] || plantMaterial(U, false, far));
     kinds.push(tree ? { k, tree, near, far, list: items[k], m: [inst(G[k + '0'], mat, n, false, false), inst(G[k + '1'], mat, n, false, false), inst(G[k + 'far'], mat, n, false, false), inst(G[k + 'far'], proxy, n, true, false)] } : { k, near, far, list: items[k], m: [inst(G[k + '0'], mat, n, stiff || k === 'yucca', true)] }); }
-  const trunks = []; for (const [k, w] of [['pine', .55], ['cedar', 1.15], ['cottonwood', .95], ['oak', .85], ['birch', .4]]) for (const p of items[k] || []) trunks.push([p.x, p.z, w * p.s]);
+  const trunks = [...solid]; for (const [k, w] of [['pine', .55], ['cedar', 1.15], ['cottonwood', .95], ['oak', .85], ['birch', .4], ['snag', .4]]) for (const p of items[k] || []) trunks.push([p.x, p.z, w * p.s]);
   let px = 1e9, pz = 0, pyaw = 0, pwide = 0;
   return { items, blocked: (x, z, ox, oz) => trunks.some(t => { const d = Math.hypot(t[0] - x, t[1] - z); return d < t[2] + .3 && d < Math.hypot(t[0] - ox, t[1] - oz); }),      // a trunk in the way (you can always walk out of one)
     counts: () => kinds.map(q => [q.k, q.m.map(m => m.count).join("+")].join(" ")), hide(k) { kinds.forEach(q => { if (q.k === k) { q.list = []; } }); px = 1e9; },
@@ -167,5 +180,13 @@ async function plant(o) { const { scene, U, R, biome, S, hAt, map, slots, water,
 /* the wheel of a windmill, hung on its tower and turning with the wind */
 async function rotor(tower, material, loader) { const G = await load(loader), m = new THREE.Mesh(G.windmillrotor, material); m.position.set(0, 11, .62); m.castShadow = true; tower.add(m); return m; }
 
-root.HLAND = { use(T) { THREE = T; }, load, pathMap, groundMaterial, waterMaterial, sky, plant, rotor, LAND, SOWN, SHADE };
+/* spring water coming down the face at the falls */
+async function cascade(rock, U, loader) { const G = await load(loader), m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  m.onBeforeCompile = s => { s.uniforms.uT = U.t; pass(s); s.vertexShader = s.vertexShader.replace('vN3=normalize(mat3(modelMatrix)*normal);', 'vN3=position;'); s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vW,vN3;uniform float uT;${NOISE}void main() {`).replace('#include <color_fragment>', '#include <color_fragment>\n{float a=vn(vec2(vN3.x*7.,vN3.y*.55+uT*2.6)),b=vn(vec2(vN3.x*17.+3.,vN3.y*1.1+uT*4.2));if(a*.6+b*.4<.30)discard;diffuseColor.rgb=vec3(.74+.26*smoothstep(.36,.56,a*.55+b*.45));}'); };
+  const w = new THREE.Mesh(G.fallswater, m); rock.add(w); return w; }
+
+/* rock you can't walk through, in the landmark's own meters: [x, z, radius] (z is toward the path) */
+const ROCK = { butte: [[0, -15, 8.6], [-6, -15, 6], [6, -15, 6]], falls: [[-6.4, -14, 6.4], [6.6, -14.2, 6.6], [0, -16.6, 6]], toadstool: [[-1.8, -6.2, 1.5], [2.9, -7.6, 1.2], [6.2, -5.4, .8], [-5.6, -4.4, 1.5]], burnline: [[-.4, -4.4, 1.2], [1.4, -4.4, 1.2], [3, -4.4, 1.1]] };
+
+root.HLAND = { use(T) { THREE = T; }, load, pathMap, groundMaterial, waterMaterial, sky, plant, rotor, cascade, ROCK, LAND, SOWN, SHADE };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -23,7 +23,8 @@ async function inkTex(src) {      // your drawings are ink on white: the paper b
 }
 
 /* the grass of each country: height in meters, tone, how thick */
-const GRASS = { forest: [.34, .42, .55], sandhills: [.62, .56, 1], loup: [.66, .5, 1], platte: [.70, .52, 1], pivots: [.40, .60, .8], bluffs: [.80, .46, .9] };
+const GRASS = { forest: [.34, .42, .55], sandhills: [.62, .56, 1], loup: [.66, .5, 1], platte: [.70, .52, 1], pivots: [.40, .60, .8], bluffs: [.80, .46, .9],
+  pineridge: [.36, .52, .75], shortgrass: [.24, .60, .8], niobrara: [.50, .48, .8], rainwater: [.62, .54, 1], loess: [.56, .54, 1], saline: [.60, .56, .95] };
 /* what a slow phone gives up, a step at a time: pixel density, share of the grass, shadows */
 const LEVELS = [{ dpr: 1.5, grass: 1, shadow: true }, { dpr: 1.15, grass: .6, shadow: true }, { dpr: 1, grass: .35, shadow: false }, { dpr: .8, grass: .12, shadow: false }];
 
@@ -49,15 +50,17 @@ async function mount(cv, opt) {
   const S = tUD.halsey_size || 240, half = S / 2, WATER = tUD.halsey_water ?? -999;
 
   /* heights: binned from the terrain's own vertices (works after hand sculpting too) */
-  const GN = tUD.halsey_grid || 128, G1 = GN + 1, hmap = new Float32Array(G1 * G1).fill(NaN);
-  { const p = terrain.geometry.attributes.position, v = new THREE.Vector3();
+  const GN = tUD.halsey_grid || 128, G1 = GN + 1, hmap = new Float32Array(G1 * G1).fill(NaN), bald = new Float32Array(G1 * G1);
+  { const p = terrain.geometry.attributes.position, col = terrain.geometry.attributes.color, v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(terrain.matrixWorld); const gx = Math.round((v.x + half) / S * GN), gz = Math.round((v.z + half) / S * GN);
-      if (gx >= 0 && gx <= GN && gz >= 0 && gz <= GN) { const k = gz * G1 + gx; hmap[k] = isNaN(hmap[k]) ? v.y : Math.max(hmap[k], v.y); } }
+      if (gx >= 0 && gx <= GN && gz >= 0 && gz <= GN) { const k = gz * G1 + gx; hmap[k] = isNaN(hmap[k]) ? v.y : Math.max(hmap[k], v.y); if (col) bald[k] = clamp(1 - col.getZ(i) / Math.max(.01, col.getX(i)), 0, 1); } }      // how bare the ground is rides in the blue
     for (let pass = 0; pass < 6; pass++) for (let z = 0; z <= GN; z++) for (let x = 0; x <= GN; x++) { const k = z * G1 + x; if (!isNaN(hmap[k])) continue;
       let s = 0, n = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz; if (xx < 0 || zz < 0 || xx > GN || zz > GN) continue; const q = hmap[zz * G1 + xx]; if (!isNaN(q)) { s += q; n++; } } if (n) hmap[k] = s / n; } }
   const map = HL.pathMap(paths, S); terrain.material = HL.groundMaterial(U, map, S, WATER, biome);      // where feet and wheels have worn the grass away
   const hAt = (x, z) => { const u = clamp((x + half) / S * GN, 0, GN - .001), w = clamp((z + half) / S * GN, 0, GN - .001), i = u | 0, j = w | 0, fx = u - i, fz = w - j, g = (a, b) => hmap[b * G1 + a] || 0;
     return (g(i, j) * (1 - fx) + g(i + 1, j) * fx) * (1 - fz) + (g(i, j + 1) * (1 - fx) + g(i + 1, j + 1) * fx) * fz; };
+
+  const bareAt = (x, z) => bald[clamp(Math.round((z + half) / S * GN), 0, GN) * G1 + clamp(Math.round((x + half) / S * GN), 0, GN)];
 
   scene.background = new THREE.Color(.92, .9, .85); scene.fog = new THREE.Fog(scene.background.clone(), 26, 230);
   const amb = new THREE.AmbientLight(0xffffff, .5), sun = new THREE.DirectionalLight(0xffffff, .8), SUN = new THREE.Vector3(-.7, .6, .35).normalize(); scene.add(amb, sun, sun.target);
@@ -67,7 +70,7 @@ async function mount(cv, opt) {
 
   /* ---------- grass: one patch that travels with you, each tuft rooted where it is ---------- */
   const [gH, gTone, gThick] = GRASS[biome] || [.6, .5, .8], GL = 42, GMAX = Math.round(6300 * gThick); let grass = null;
-  { const rgba = new Float32Array(G1 * G1 * 4); for (let i = 0; i < G1 * G1; i++) rgba[i * 4] = hmap[i] || 0;
+  { const rgba = new Float32Array(G1 * G1 * 4); for (let i = 0; i < G1 * G1; i++) { rgba[i * 4] = hmap[i] || 0; rgba[i * 4 + 1] = bald[i]; }
     const tex = new THREE.DataTexture(rgba, G1, G1, THREE.RGBAFormat, THREE.FloatType); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
     const g = new THREE.InstancedBufferGeometry(), pos = [];
     for (let k = 0; k < 6; k++) { const a = k * 2.4 + 1, l = .05 + (k % 3) * .06, c = Math.cos(a), s = Math.sin(a), w = .034, h = .62 + ((k * 7) % 5) * .095, b = .16 + (k % 2) * .16; pos.push(c * l - s * w, 0, s * l + c * w, c * l + s * w, 0, s * l - c * w, c * (l + b), h, s * (l + b)); }
@@ -79,7 +82,7 @@ async function mount(cv, opt) {
         vec2 cell(vec2 i){return texture2D(uH,(i+.5)/${G1}.).xy;}
         vec2 ground(vec2 w){vec2 u=clamp((w+${half.toFixed(1)})/${(S / GN).toFixed(5)},0.,${GN - .01}),i=floor(u),f=u-i;return mix(mix(cell(i),cell(i+vec2(1.,0.)),f.x),mix(cell(i+vec2(0.,1.)),cell(i+1.),f.x),f.y);}
         void main(){vec2 w=uC+(fract(aOff-uC/${GL}.+.5)-.5)*${GL}.;vec2 g=ground(w);float hx=ground(w+vec2(1.2,0.)).x-g.x,hz=ground(w+vec2(0.,1.2)).x-g.x;
-          float s=1.-smoothstep(${(GL * .38).toFixed(1)},${(GL * .5).toFixed(1)},length(w-uC));float sd=(texture2D(uMap,w/${S.toFixed(1)}+.5).r-.5)*7.97;s*=max(smoothstep(-.1,1.1,sd),.42*(1.-smoothstep(-1.45,-1.1,sd)));s*=smoothstep(uWater+.08,uWater+.4,g.x);s*=1.-smoothstep(.7,1.2,length(vec2(hx,hz))/1.2);if(max(abs(w.x),abs(w.y))>${(half - 2).toFixed(1)})s=0.;
+          float s=(1.-smoothstep(.15,.6,g.y))*(1.-smoothstep(${(GL * .38).toFixed(1)},${(GL * .5).toFixed(1)},length(w-uC)));float sd=(texture2D(uMap,w/${S.toFixed(1)}+.5).r-.5)*7.97;s*=max(smoothstep(-.1,1.1,sd),.42*(1.-smoothstep(-1.45,-1.1,sd)));s*=smoothstep(uWater+.08,uWater+.4,g.x);s*=1.-smoothstep(.7,1.2,length(vec2(hx,hz))/1.2);if(max(abs(w.x),abs(w.y))>${(half - 2).toFixed(1)})s=0.;
           float patchy=.72+.28*sin(w.x*.13+sin(w.y*.09)*2.)*sin(w.y*.17+1.3);float h=aV.y*uHt*s*patchy;
           float c=cos(aV.x),n=sin(aV.x),y=position.y;vec3 p=vec3(position.x*c-position.z*n,y,position.x*n+position.z*c);p.xz*=.55+.6*uHt;p*=vec3(min(s*2.,1.),1.,min(s*2.,1.));
           float gust=pow(.5+.5*sin(dot(w,vec2(.12,.05))-uT*1.5+sin(w.y*.07)*1.4),3.);float sway=(.06+.10*sin(uT*2.4+aV.w*6.3)+.42*gust)*uWind;
@@ -89,8 +92,10 @@ async function mount(cv, opt) {
           vL=(uTone*aV.z*(li+lm*lm)*(.55+.62*y)+gust*y*.20*uWind*uL.y)*(1.-.3*uShade*cloudOver(w,uT));vec4 mv=viewMatrix*vec4(o,1.);vF=smoothstep(uFar.x,uFar.y,-mv.z);gl_Position=projectionMatrix*mv;}`,
       fragmentShader: 'uniform vec3 uFog;varying float vL,vF;void main(){gl_FragColor=vec4(mix(vec3(vL),uFog,vF),0.);}' });
     grass = new THREE.Mesh(g, m); grass.frustumCulled = false; grass.userData.tex = tex; scene.add(grass); }
-  const heaven = HL.sky(scene, U, biome, opt.seed || 1), flora = await HL.plant({ scene, U, R, biome, S, hAt, map, slots, water: WATER, given, loader: loadBiome });
-  const lmSlot = slots.find(s => s.kind === 'landmark'), wheel = landmark && lmSlot && /windmill|stock-tank/.test(lmSlot.prop) ? await HL.rotor(landmark, ink, loadBiome) : null;
+  const lmSlot = slots.find(s => s.kind === 'landmark'), rocks = landmark && lmSlot ? (HL.ROCK[lmSlot.prop] || []).map(([x, z, rr]) => { const q = landmark.localToWorld(new THREE.Vector3(x, 0, z)); return [q.x, q.z, rr]; }) : [];
+  const heaven = HL.sky(scene, U, biome, opt.seed || 1), flora = await HL.plant({ scene, U, R, biome, S, hAt, map, slots, water: WATER, given, bareAt, solid: rocks, loader: loadBiome });
+  if (landmark && lmSlot && lmSlot.prop === 'falls') await HL.cascade(landmark, U, loadBiome);
+  const wheel = landmark && lmSlot && /windmill|stock-tank/.test(lmSlot.prop) ? await HL.rotor(landmark, ink, loadBiome) : null;
 
   /* ---------- weather ---------- */
   const clouds = new THREE.Group(); scene.add(clouds); clouds.visible = false;

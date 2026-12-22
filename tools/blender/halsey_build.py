@@ -12,7 +12,9 @@ What it makes (Blender: X east, Y north, Z up; the player starts at the south ed
                scatter density (0..1), painted from the rules in biomes.json; paint them by hand to move things.
   path         a ribbon from the start to a fork, then one branch to each exit. The game doesn't draw the ribbon:
                it wears two soft tracks into the ground where the ribbon lies, so move or widen it freely.
-  water        a flat ribbon at the river's level, if the biome has a river.
+  water        a flat ribbon at the river's level, if the biome has a river; a round sheet if it has a lake (a playa).
+               terrain options in biomes.json: river, lake, salt (white pans), burn (black ground past the landmark).
+               The terrain's blue channel is low where the ground is bare: the game grows no grass or plants there.
   scatter.<kit> one object per kit: Geometry Nodes scatters the kit prop over the terrain by d_<kit> and
                realizes it. The export sends only the places; the game plants them from flora.glb.
   slots        empties the game fills each run: spawn, exit.0-2, person, find.0-2, landmark, hazard.0-1,
@@ -83,7 +85,13 @@ def build(biome, seed=7, keep_slots=False):
     river = None
     if T.get("river"):
         wid = 34 if T["style"] == "braided" else 14
-        river = {"x": lambda y: S * .3 + math.sin(y * .021 + seed) * 10, "w": wid}
+        rx = lambda y: S * .3 + math.sin(y * .021 + seed) * 10
+        river = {"x": rx, "w": wid, "d": lambda x, y: abs(x - rx(y))}
+    if T.get("lake"):            # a playa: round, shallow, and off to one side. d is measured so its shore is at w / 2, like a river's
+        lc, lr = Vector((S * .29, -S * .06)), S * .155
+        def lake_d(x, y):
+            q = Vector(((x - lc.x) * 1.12, (y - lc.y) * .82)); a = math.atan2(q.y, q.x); return max(0, q.length - lr * (1 + .10 * math.sin(a * 2 + seed) + .06 * math.sin(a * 5))) + (7 if q.length > lr * .5 else 0)
+        river = {"d": lake_d, "w": 14, "lake": (lc, lr)}
 
     # the path: start at the south edge, a fork past the middle, one branch to each exit
     n_exit = SLOTS["exit"]
@@ -111,9 +119,11 @@ def build(biome, seed=7, keep_slots=False):
             verts.append([x, y, z])
     # river channel
     if river:
+        if "lake" in river: h_lake = min(v[2] for v in verts)          # the basin is the lowest ground there is
         for v in verts:
-            d = abs(v[0] - river["x"](v[1]))
-            v[2] -= 2.2 * (1 - smooth(river["w"] * .5, river["w"] * .5 + 9, d))
+            d = river["d"](v[0], v[1])
+            if "lake" in river: v[2] = v[2] * smooth(7, 34, d) + (h_lake - .75 * (1 - smooth(6.9, 13, d)) + .25 * noise.noise(Vector((v[0] * .05, v[1] * .05, seed)))) * (1 - smooth(7, 34, d))
+            else: v[2] -= 2.2 * (1 - smooth(river["w"] * .5, river["w"] * .5 + 9, d))
     # flatten along the path toward its own smoothed height, so walking feels level
     def h_at(x, y):
         i = max(0, min(N, round((x + half) / S * N))); j = max(0, min(N, round((y + half) / S * N))); return verts[j * (N + 1) + i][2]
@@ -127,8 +137,8 @@ def build(biome, seed=7, keep_slots=False):
     for v in verts: v[2] -= zmin
     water_level = None
     if river:
-        bed = [v[2] for v in verts if abs(v[0] - river["x"](v[1])) < river["w"] * .3]
-        water_level = (min(bed) if bed else 0) + .55
+        bed = [v[2] for v in verts if river["d"](v[0], v[1]) < river["w"] * (.3 if "lake" not in river else .55)]
+        water_level = (min(bed) if bed else 0) + (.55 if "lake" not in river else .62)
 
     # slots: spawn, exits, then the rest placed by rule, spaced apart
     taken = [start, fork, *exits]
@@ -137,7 +147,7 @@ def build(biome, seed=7, keep_slots=False):
         if p.y < start.y + 18 or p.y > fork.y + 25: return False
         d = min(poly_dist(p, pts) for pts in paths)
         if not (lo <= d <= hi): return False
-        if river and abs(p.x - river["x"](p.y)) < river["w"] * .5 + 4: return False
+        if river and river["d"](p.x, p.y) < river["w"] * .5 + 4: return False
         return all((p - q).length >= spacing for q in taken)
     def place(lo, hi, prefer=None, tries=400):
         best = None
@@ -154,8 +164,24 @@ def build(biome, seed=7, keep_slots=False):
     for k in range(SLOTS["find"]): slots.append(("find", k, place(6, 38)))
     for k in range(SLOTS["hazard"]): slots.append(("hazard", k, place(4, 30)))
     slots.append(("shelter", 0, place(4, 22)))
-    mg = place(4, 40, prefer=(lambda p: -abs(p.x - river["x"](p.y))) if river else None)
+    mg = place(4, 40, prefer=(lambda p: -river["d"](p.x, p.y)) if river else None)
     slots.append(("minigame", 0, mg))
+    # badlands: gullied clay standing up wherever you don't need to walk
+    def near_path(p):
+        best = None
+        for pts in paths:
+            for a, b in zip(pts, pts[1:]):
+                ab = b - a; q = a + ab * max(0, min(1, (p - a).dot(ab) / max(1e-9, ab.length_squared)))
+                if best is None or (p - q).length < (p - best).length: best = q
+        return best
+    clay = [0.0] * len(verts)
+    if T["style"] == "badlands":
+        lanes = [(p, near_path(p)) for _, _, p in slots]
+        for idx, v in enumerate(verts):
+            p = Vector((v[0], v[1])); keep = min(smooth(7, 19, min(poly_dist(p, pts) for pts in paths)), min(smooth(5, 15, seg_dist(p, a, b)) for a, b in lanes))
+            if keep <= 0: continue
+            q = Vector((v[0] * T["scale"], v[1] * T["scale"], seed)); big = noise.noise(q) * .5 + .5; rill = 1 - abs(noise.noise(q * 2.7 + Vector((9, 4, 0)))) * 2.1
+            clay[idx] = keep * max(0, big * 1.35 - .30) * (.45 + .55 * max(0, rill)); v[2] += T["amp"] * 1.5 * clay[idx]
     # a level pad under each slot
     for kind, k, p in slots:
         for v in verts:
@@ -174,7 +200,11 @@ def build(biome, seed=7, keep_slots=False):
     # shade: pale path and sand, darker slopes and hollows
     nrm = [v.normal.z for v in me.vertices]
     pd = [min(poly_dist(Vector((v.co.x, v.co.y)), pts) for pts in paths) for v in me.vertices]
-    shade = []
+    lmp = next(p for kind, _, p in slots if kind == "landmark"); away = (lmp - near_path(lmp)).normalized()
+    def burned(x, y):            # past the burn line, away from the path, everything is black
+        if not T.get("burn"): return 0
+        s = (Vector((x, y)) - lmp).dot(away) + 5 * noise.noise(Vector((x * .06, y * .06, 2))) - 1.5; side = abs((Vector((x, y)) - lmp).cross(away)); return smooth(-1.2, 1.2, s) * (1 - smooth(58, 64, s)) * (1 - smooth(62, 72, side + 8 * noise.noise(Vector((x * .05, y * .05, 8)))))
+    shade = []; bare = []
     for idx, v in enumerate(me.vertices):
         g = .52 - (1 - nrm[idx]) * 1.4
         i, j = idx % (N + 1), idx // (N + 1)
@@ -183,9 +213,16 @@ def build(biome, seed=7, keep_slots=False):
             g += max(-.15, min(.12, (v.co.z - nb) * .6))
         if T["style"] in ("dunes", "badlands") and nrm[idx] < .93: g += .12            # blowouts and bare slopes show pale
         if water_level is not None and v.co.z < water_level + .4: g = .78                 # sandbars and banks
-        shade.append(max(.05, min(.95, g)))
+        x, y = v.co.x, v.co.y; b = 0                                                     # bare: how far nothing grows here
+        if T["style"] == "badlands": b = smooth(.02, .16, clay[idx]); g = g * (1 - b) + .80 * b
+        if T.get("salt"):
+            up_ = v.co.z - water_level; b = (1 - smooth(1.0, 1.7, up_)) * smooth(-.12, .05, noise.noise(Vector((x * .045, y * .045, 5)))) * smooth(1.2, 2.5, pd[idx])
+            b = max(b, 1 - smooth(9, 13, (v.co.xy - lmp).length + 3 * noise.noise(Vector((x * .2, y * .2, 1))))); g = g * (1 - b) + .94 * b
+        if T.get("lake"): b = (1 - smooth(.12, .34, v.co.z - water_level)) * (1 - smooth(16, 24, river["d"](x, y))); g = g * (1 - b) + .60 * b
+        if T.get("burn"): b = burned(x, y); g = g * (1 - b) + .10 * b
+        shade.append(max(.05, min(.95, g))); bare.append(b)
     col = me.color_attributes.new("Col", "BYTE_COLOR", "POINT")
-    for idx, g in enumerate(shade): col.data[idx].color = (g, g, g, 1)
+    for idx, g in enumerate(shade): col.data[idx].color = (g, g, g * (1 - bare[idx]), 1)       # blue carries the bare ground: the game grows nothing there
     # scatter density attributes, one per kit
     pads = [p for _, _, p in slots]
     for rule in cfg["scatter"]:
@@ -195,9 +232,11 @@ def build(biome, seed=7, keep_slots=False):
             x, y = v.co.x, v.co.y; d = 1.0
             d *= smooth(rule.get("min_path", 3), rule.get("min_path", 3) + 2, pd[idx])
             if any(math.hypot(x - p.x, y - p.y) < 6 for p in pads): d = 0
-            if "near_water" in rule: d *= (1 - smooth(rule["near_water"] * .6, rule["near_water"], abs(x - river["x"](y)))) if river else 0
-            if river and abs(x - river["x"](y)) < river["w"] * .5 and not rule.get("on_sandbar"): d = 0
-            if rule.get("on_sandbar"): d = d if (river and abs(x - river["x"](y)) < river["w"] * .45 and v.co.z > water_level - .1) else 0
+            if "near_water" in rule: d *= (1 - smooth(rule["near_water"] * .6, rule["near_water"], river["d"](x, y))) if river else 0
+            if bare[idx] > .3 and not rule.get("burned"): d = 0
+            if rule.get("burned"): d *= burned(x, y)
+            if river and river["d"](x, y) < river["w"] * .5 and not rule.get("on_sandbar"): d = 0
+            if rule.get("on_sandbar"): d = d if (river and river["d"](x, y) < river["w"] * .45 and v.co.z > water_level - .1) else 0
             if "slope_max" in rule and (1 - nrm[idx]) > rule["slope_max"]: d = 0
             if "slope_min" in rule and (1 - nrm[idx]) < rule["slope_min"]: d *= .2
             a.data[idx].value = d
@@ -227,7 +266,14 @@ def build(biome, seed=7, keep_slots=False):
         g = lambda a, b: verts[b * (N + 1) + a][2]
         return (g(i, j) * (1 - fx) + g(i + 1, j) * fx) * (1 - fy) + (g(i, j + 1) * (1 - fx) + g(i + 1, j + 1) * fx) * fy
     for k, pts in enumerate(paths): ribbon(f"path.{k}", pts, 3.2 if k == 0 else 2.6, zf, .84)
-    if river:
+    if river and "lake" in river:
+        bm = bmesh.new(); c, R0 = river["lake"]; n = 40; rows = [[bm.verts.new((c.x + math.cos(k / n * math.tau) * R0 * q / 1.12, c.y + math.sin(k / n * math.tau) * R0 * q / .82, water_level - .06)) for k in range(n)] for q in (.02, .3, .6, .9, 1.35)]
+        for a, b in zip(rows, rows[1:]):
+            for k in range(n): bm.faces.new((a[k], b[k], b[(k + 1) % n], a[(k + 1) % n]))
+        m = bpy.data.meshes.new("water"); bm.to_mesh(m); bm.free(); col2 = m.color_attributes.new("Col", "BYTE_COLOR", "POINT")
+        for d in col2.data: d.color = (.93, .93, .93, 1)
+        m.materials.append(KIT.ink_material()); coll("wander").objects.link(bpy.data.objects.new("water", m))
+    elif river:
         ys = [-half + 4 * t for t in range(int(S / 4) + 1)]
         ribbon("water", [Vector((river["x"](y), y)) for y in ys], river["w"], lambda p: water_level - .06, .93, step=4)
 
@@ -243,6 +289,7 @@ def build(biome, seed=7, keep_slots=False):
             if kind == "landmark":
                 prop = R.choice(cfg["landmarks"]); e["halsey_prop"] = prop
                 lm = bpy.data.objects.new(f"landmark.{prop}", KIT.get(prop).data); lm.location = e.location; lm.rotation_euler.z = R.uniform(0, math.tau)
+                if prop in ("butte", "falls", "toadstool", "saltflat", "burnline"): lm.rotation_euler.z = math.atan2(-away.x, away.y)     # these have a front: it faces the path
                 coll("wander").objects.link(lm)
 
     # scatter: Geometry Nodes per kit, realized, one mesh each
@@ -266,7 +313,7 @@ def scatter(terrain, rule, seed):
     out = N.new("NodeGroupOutput"); ter = N.new("GeometryNodeObjectInfo"); ter.inputs["Object"].default_value = terrain; ter.transform_space = "RELATIVE"
     dens = N.new("GeometryNodeInputNamedAttribute"); dens.data_type = "FLOAT"; dens.inputs["Name"].default_value = f"d_{rule['kit']}"
     dist = N.new("GeometryNodeDistributePointsOnFaces"); dist.distribute_method = "POISSON"
-    small = rule["kit"] in ("tuft", "yucca", "crane"); big = rule["kit"] in ("oak", "cottonwood", "birch")
+    small = rule["kit"] in ("tuft", "yucca", "crane", "sage"); big = rule["kit"] in ("oak", "cottonwood", "birch")
     dist.inputs["Distance Min"].default_value = .35 if small else 6.5 if big else 2.6
     dist.inputs["Density Max"].default_value = rule["density"]; dist.inputs["Seed"].default_value = seed
     kob = N.new("GeometryNodeObjectInfo"); kob.inputs["Object"].default_value = kit

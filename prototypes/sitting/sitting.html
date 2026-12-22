@@ -746,7 +746,7 @@ async function showMap(){
 /* ---------- the Wander: walk a real Nebraska biome between sittings ---------- */
 HPEOPLE.load('wander/people.glb').then(()=>HPEOPLE.load(HANIMALS.URL)).catch(()=>{});   // fetched while you read the first page
 let WB=null,WR=window.HWANDER_RULES,W=null;const PINS={};
-fetch('wander/biomes.json').then(r=>r.json()).then(b=>{WB=b;b.landmarkNames={lookout:'A fire lookout tower','nursery-shed':'The nursery shed',windmill:'A windmill','stock-tank':'A stock tank','earthlodge-ring':'A ring on the terrace',blind:'A crane blind','bridge-pier':'An old bridge pier',pivot:'A center pivot',elevator:'A grain elevator','old-oak':'The old oak',overlook:'An overlook'};
+fetch('wander/biomes.json').then(r=>r.json()).then(b=>{WB=b;b.landmarkNames={lookout:'A fire lookout tower','nursery-shed':'The nursery shed',windmill:'A windmill','stock-tank':'A stock tank','earthlodge-ring':'A ring on the terrace',blind:'A crane blind','bridge-pier':'An old bridge pier',pivot:'A center pivot',elevator:'A grain elevator','old-oak':'The old oak',overlook:'An overlook',butte:'A butte with pines on top',toadstool:'Toadstool rocks',falls:'A spring-fed waterfall',burnline:'The burn crew’s truck',saltflat:'A boardwalk over the salt'};
   b.minigames={cranecount:'Count the cranes'};WR&&WR.setBiomes(b)}).catch(()=>{});
 const SLOTICON={find:'find',person:'ties',landmark:'place',hazard:'risk',shelter:'trust',minigame:'vivid'};
 const GUIDE_KEY='halsey-field-guide';

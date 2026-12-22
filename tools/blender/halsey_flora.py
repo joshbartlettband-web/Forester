@@ -130,6 +130,14 @@ def cottonwood(v=0, far=False): return broadleaf(17 + v, 5.6, .62, .40, 4, 11 + 
 def oak(v=0, far=False): return broadleaf(11.5 - v, 5.4, .52, .27, 5, 41 + v * 9, far, 13, .66, .34)
 def birch(v=0, far=False):
     P = broadleaf(9.5, 1.9, .13, .50, 3, 23 + v, far, 8, 1.05, .55); return P
+def snag(v=0, far=False):         # a pine the fire went through: black, bare, still up
+    R = random.Random(17 + v * 6); P = Part(); H = 9.5 - v * 2.6; tip = Vector((.5 - v, .35, H))
+    trunk(P, [(0, 0, -.2), (tip.x * .2, .1, H * .4), tip], .21, .05, .11, 4 if far else 7, .05)
+    for k in range(5 if far else 13):
+        t = .34 + .60 * k / (5 if far else 13); a = k * 2.4 + v; l = (1 - t) * 2.5 + .3; q = Vector((tip.x * t * t, .1 + tip.y * t * .5, H * t)); e = q + Vector((C(a) * l, S(a) * l, l * (.10 + .3 * R.random())))
+        P.add(rod(q, e, .05, W, .10 if k % 3 else .16, 3, .012))
+        if not far and k % 2 == 0: m = q.lerp(e, .6); P.add(rod(m, m + Vector((C(a + .9) * l * .4, S(a + .9) * l * .4, l * .2)), .022, W, .12, 3, .006))
+    return P
 def old_oak(): return broadleaf(16, 9.2, 1.15, .24, 7, 5, False, 19, .62, .30)
 
 # ---------- what grows underfoot ----------
@@ -209,7 +217,106 @@ def crane():                       # a sandhill crane, roosting: for the far san
     for k in range(5): a = -.5 + k * .25; blade_ = Part(); f = [blade_.vert(p, W) for p in ((S(a) * .06 - .03, .32, .78), (S(a) * .06 + .03, .32, .78), (S(a) * .22, .62, .52))]; blade_.face(f, .36); P.add(blade_)
     return P
 
-# ---------- landmarks ----------
+def sage():                        # sand sagebrush: a gray-green cloud on a few crooked stems
+    R = random.Random(12); P = Part()
+    for k in range(5): a = k * 1.3; P.add(rod((0, 0, 0), (C(a) * .22, S(a) * .22, .30), .014, W, .22, 3, .008))
+    for k in range(26): a = k * 2.4; q = Part(); blade(q, a, .16 + .10 * R.random(), .30 + .16 * R.random(), .012, .66, .3, .82, 1); P.add(q.moved((C(a) * .17 * R.random(), S(a) * .17 * R.random(), .16)))
+    return P
+def saltwort():                    # jointed fingers, no leaves, red in the fall
+    R = random.Random(14); P = Part()
+    for k in range(11):
+        a = k * 2.4; d = .05 + .15 * (k % 4) / 3; h = .14 + .12 * R.random(); x, y = C(a) * d, S(a) * d; P.add(rod((x * .5, y * .5, 0), (x, y, h), .013, W, .22, 4, .010))
+        for j in (-1, 1): P.add(rod((x * .8, y * .8, h * .5), (x + C(a + j) * .06, y + S(a + j) * .06, h * .9), .010, W, .30, 3, .007))
+    return P
+def fern():
+    R = random.Random(15); P = Part()
+    for k in range(9):
+        a = k * 2.4; d = Vector((C(a), S(a), 0)); s_ = Vector((-S(a), C(a), 0)); L = .52 + .12 * R.random(); pt = lambda t: d * L * t + Vector((0, 0, .62 * t - .52 * t * t))
+        for i in range(6):
+            t = .18 + i * .14; w = .13 * (1 - t) + .02; c, e = pt(t), pt(t + .10)
+            for j in (-1, 1): f = [P.vert(q, W) for q in (c, e, c + s_ * w * j + d * .03)]; P.face(f, .40 + .10 * (i % 2))
+        P.add(rod((0, 0, 0), pt(.6), .005, W, .3, 3, .003))
+    return P
+def mound():                       # the front door of a prairie dog: a crater of dug clay
+    R = random.Random(16); P = Part(); n = 14; rows = [[P.vert((C(i / n * TAU) * rr * (1 + .08 * R.random()), S(i / n * TAU) * rr * (1 + .08 * R.random()), z + (.03 * R.random() if z > .1 else 0)), W) for i in range(n)] for rr, z in ((.95, -.04), (.55, .20), (.30, .34), (.17, .30), (.13, .06))]
+    for j, g in enumerate((.74, .84, .66, .04)):
+        for i in range(n): P.face((rows[j][i], rows[j][(i + 1) % n], rows[j + 1][(i + 1) % n], rows[j + 1][i]), g)
+    P.face(list(rows[4]), .02); return P
+def rockslab():                    # a cap of sandstone that has come down off its stem
+    P = Part(); q = Part(); crag(q, (0, 0, 0), 1.15, .8, .42, random.Random(6), 9, 2, .12, -.2, (.80, .56), .16); P.add(q); q = Part(); crag(q, (1.2, .7, 0), .5, .4, .26, random.Random(8), 7, 2, .2, -.1, (.72, .50), .18); P.add(q); return P
+
+# ---------- stone ----------
+def crag(P, c, rx, ry, H, R, seg=14, layers=8, taper=.22, base=-5, tones=(.76, .54), jag=.10, front=None):
+    """Bedded rock: beds of different hardness, each stepping in or out from the one below. front: (y, flatness) cuts a face."""
+    c = Vector(c); k0 = R.random() * 40; rows = []; zs = [base]; z = 0
+    for i in range(layers): zs += [H * i / layers + .02, H * (i + .82) / layers]
+    zs.append(H)
+    for j, z in enumerate(zs):
+        t = max(0, z / H); bed = j // 2; out = 1 - taper * t + (.07 if bed % 2 else -.05) * (1 if 0 < j < len(zs) - 1 else 0) + (.18 if j == 0 else 0); row = []
+        for i in range(seg):
+            a = i / seg * TAU; d = Vector((C(a), S(a), 0)); q = out * (1 + jag * 2.2 * noise.noise(d * 1.6 + Vector((k0, 0, t * .6))) + jag * .6 * noise.noise(d * 4 + Vector((k0, bed * 3.1, 0)))); x, y = C(a) * rx * q, S(a) * ry * q
+            if front is not None: y = max(y, front)
+            row.append(P.vert(c + Vector((x, y, z)), W))
+        rows.append(row)
+    for j in range(len(rows) - 1):
+        g = tones[(j // 2) % 2] * (1 if j % 2 or j == 0 else .62)
+        for i in range(seg): P.face((rows[j][i], rows[j][(i + 1) % seg], rows[j + 1][(i + 1) % seg], rows[j + 1][i]), clampf(g + (R.random() - .5) * .09, .05, .96))
+    top = P.vert(c + Vector((0, max(0, (front or 0) + .4 if front is not None else 0), H * 1.01)), W)
+    for i in range(seg): P.face((rows[-1][i], rows[-1][(i + 1) % seg], top), .86)
+    return P
+
+# ---------- landmarks (the ones with a front face -Y, and stand behind the spot you walk up to) ----------
+def butte():                       # a sandstone butte with pines on its shoulder
+    P = Part(); crag(P, (0, 15, 0), 11, 8, 7, random.Random(21), 18, 3, .30, -7, (.66, .56), .16); q = Part(); crag(q, (.8, 15.6, 6.4), 6.6, 4.9, 12, random.Random(22), 16, 8, .16, -1.5, (.84, .60), .12); P.add(q)
+    for x, y, z, v in ((-7.4, 12.2, 5.2, 0), (7.8, 13.4, 5.0, 1), (1.6, 15.6, 17.8, 1)): P.add(scaled(pine(v, True), .62 if z > 10 else .8).moved((x, y, z)))
+    return P
+def scaled(P, k): P.v = [v * k for v in P.v]; return P
+def toadstool():                   # sandstone caps on clay stems; one has already come down
+    P = Part()
+    for x, y, h, rr, sd in ((-1.8, 6.2, 4.3, 2.5, 1), (2.9, 7.6, 3.0, 1.9, 2), (6.2, 5.4, 1.9, 1.25, 3)):
+        R = random.Random(sd); q = Part(); q.add(loft([ring((x, y, z), r_ * rr, r_ * rr * .9, W, g) for z, r_, g in ((-1.2, .95, .84), (.2, .62, .80), (h * .5, .34, .70), (h * .82, .30, .62), (h, .44, .44))], 11, 2, tone=lambda u, th: .84 if int(u * 9) % 2 else .66)); P.add(q)
+        q = Part(); crag(q, (x + .15 * sd, y, h - .05), rr, rr * .82, rr * .42, R, 13, 2, .10, -.12, (.52, .40), .15); P.add(q)
+    q = Part(); crag(q, (-5.6, 4.4, 0), 1.7, 1.2, .7, random.Random(9), 11, 2, .1, -.4, (.52, .42), .15); P.add(q); return P
+def falls():                       # spring water over a lip of sandstone, into its own pool (the falling sheet is falls-water)
+    P = Part()
+    for x, y, rx, ry, h, sd in ((-6.4, 14, 6.6, 6, 12.6, 31), (6.6, 14.2, 6.8, 6, 13.4, 32), (0, 16.6, 6.5, 6, 11.8, 33)): q = Part(); crag(q, (x, y, 0), rx, ry, h, random.Random(sd), 15, 7, .10, -5, (.62, .42), .13); P.add(q)
+    n = 18; c = P.vert((0, 7.2, .16), W); rim = [P.vert((C(i / n * TAU) * 4.4, 7.2 + S(i / n * TAU) * 3.0, .12), W) for i in range(n)]
+    for i in range(n): P.face((c, rim[i], rim[(i + 1) % n]), .90)
+    for i in range(11): a = i / 11 * TAU + .3; q = Part(); clump(q, (C(a) * 4.7, 7.2 + S(a) * 3.3, .1), .42 + .2 * (i % 3), .40, random.Random(i), 6, 3, .3, .6, .2); P.add(q)
+    for x, y, z, v in ((-6.6, 13.5, 12.2, 0), (7.2, 14.5, 13.0, 1), (-1.6, 18.5, 11.4, 1)): P.add(scaled(pine(v, True), .7).moved((x, y, z)))
+    P.add(scaled(birch(0, True), .8).moved((-5.4, 6.6, 0))); return P
+def falls_water():
+    P = Part(); rows = [[P.vert((x * w + .12 * S(j * 2 + x * 3), y, z), W) for x in (-1, -.35, .35, 1)] for j, (w, y, z) in enumerate(((.8, 12.4, 11.95), (.95, 10.9, 11.7), (1.1, 10.0, 9.0), (1.35, 9.5, 5.0), (1.75, 9.2, .2)))]
+    for j in range(4):
+        for i in range(3): P.face((rows[j][i], rows[j + 1][i], rows[j + 1][i + 1], rows[j][i + 1]), 1.0)
+    return P
+def burnline():                    # the burn crew's truck, parked on the black side: a water tank, a hose reel, drip torches
+    P = Part(); ox, oy = 1.2, 4.4; at = lambda x, y, z: (ox + x, oy + y, z)
+    P.add(slab(at(0, 0, .82), (2.75, .92, .20), .30)); P.add(slab(at(-1.35, 0, 1.30), (.78, .88, .34), .72)); P.add(slab(at(-1.22, 0, 1.92), (.58, .80, .30), .08, .74)); P.add(slab(at(-2.42, 0, 1.18), (.38, .84, .22), .72))
+    for x in (-1.8, -.66): P.add(rod(at(x, -.82, 1.6), at(x * .95 - .02, -.80, 2.22), .04, W, .7, 4, .04))
+    for y in (-.86, .86): P.add(slab(at(1.05, y, 1.16), (1.62, .05, .20), .66))
+    P.add(loft([ring(at(x, 0, 1.62), .62 * q, .62 * q, W, .90) for x, q in ((.02, .5), (.10, .96), (1.70, .96), (1.78, .5))], 12, 1, front=(0, -1, 0), tone=lambda u, th: .92 if abs(th) < 1.2 else .74))
+    for x in (-1.75, 1.45):
+        for y in (-.84, .84): P.add(tire(at(x, y, .42), .43))
+    P.add(tire(at(2.35, -.1, 1.45), .36)); P.add(slab(at(-2.82, -.55, 1.18), (.03, .16, .10), .98)); P.add(slab(at(-2.82, .55, 1.18), (.03, .16, .10), .98))
+    for x, y in ((-3.6, -2.2), (-3.1, -2.5)): P.add(rod((x, y + 4, 0), (x, y + 4, .42), .13, W, .62, 8, .13)); P.add(rod((x, y + 4, .42), (x + .30, y + 3.9, .72), .02, W, .2, 4, .02)); P.add(rod((x + .30, y + 3.9, .72), (x + .42, y + 3.85, .66), .03, W, .98, 4, .02))
+    for k in range(3): P.add(rod((2.0 + k * .5, 2.6, 0), (2.1 + k * .5, 3.0, 1.55), .02, W, .55, 4, .02)); P.add(slab((2.1 + k * .5, 3.0, 1.62), (.16, .02, .12), .14))
+    return P
+def tire(c, r):                    # a wheel that rolls along x
+    P = Part(); x, y, z = c; n = 12; a = [P.vert((x + C(k / n * TAU) * r, y + dy, z + S(k / n * TAU) * r), W) for dy in (-.12, .12) for k in range(n)]
+    for k in range(n): P.face((a[k], a[n + k], a[n + (k + 1) % n], a[(k + 1) % n]), .07)
+    P.face(a[:n], .12); P.face(a[n:][::-1], .12)
+    for dy in (-.125, .125): h = [P.vert((x + C(k / 8 * TAU) * r * .5, y + dy, z + S(k / 8 * TAU) * r * .5), W) for k in range(8)]; P.face(h if dy < 0 else h[::-1], .66)
+    return P
+def saltflat():                    # a boardwalk out over the salt, a bench, and one of the old iron kettles
+    P = Part()
+    for k in range(25): P.add(slab((-1.0 + .02 * (k % 3), 3.4 + k * .56, .42), (.92, .25, .035), .60 + .10 * (k % 2)))
+    for k in range(9): P.add(slab((-3.6 + k * .62, 17.8, .42), (.28, 1.15, .035), .60 + .10 * (k % 2)))
+    for y in (3.6, 7, 10.4, 13.8, 16.8):
+        for x in (-1.85, -.15): P.add(slab((x, y, .5), (.05, .05, .85), .34))
+    for x in (-1.85, -.15): P.add(rod((x, 3.6, 1.30), (x, 16.8, 1.30), .035, W, .44, 4, .035)); P.add(rod((x, 3.6, .92), (x, 16.8, .92), .025, W, .44, 4, .025))
+    P.add(slab((-1.2, 18.4, .86), (1.1, .20, .04), .66)); P.add(slab((-1.2, 18.62, 1.24), (1.1, .03, .16), .66)); [P.add(slab((x, 18.4, .62), (.05, .18, .22), .3)) for x in (-2.1, -.3)]
+    P.add(loft([ring((4.2, 7.6, z), q, q, W, g) for z, q, g in ((.02, .35, .10), (.20, .85, .14), (.62, 1.12, .20), (.92, 1.16, .26), (.90, 1.02, .08), (.50, .86, .05))], 16, 1, tone=lambda u, th: .10 if u < .7 else .05)); P.add(disc(Part(), (4.2, 7.6, .62), (0, 0, 1), .98, .96, 7)); return P
 def lattice(P, h, b, t, n, r, g, faces=4):
     """A braced tower: four legs from half-width b to t, crossed n times."""
     cor = lambda z, k: Vector(((-1, 1, 1, -1)[k % 4] * lerp(b, t, z / h), (-1, -1, 1, 1)[k % 4] * lerp(b, t, z / h), z))
@@ -338,13 +445,14 @@ def shelterbelt():                 # thirty meters of trees somebody's grandpare
     for i in range(9): q = cedar(i % 2, True) if i % 3 else broadleaf(9, 2.4, .2, .3, 3, 50 + i, True); P.add(q.moved((i * 3.6 - 14.4, (i % 2) * 1.2, 0)))
     return P
 
-TREES = {"pine": pine, "cedar": cedar, "cottonwood": cottonwood, "oak": oak, "birch": birch}
+TREES = {"pine": pine, "cedar": cedar, "cottonwood": cottonwood, "oak": oak, "birch": birch, "snag": snag}
 SMALL = {"yucca": yucca, "sunflower": sunflower, "bluestem": bluestem, "coneflower": coneflower, "penstemon": penstemon, "milkweed": milkweed, "cattail": cattail, "pricklypear": pricklypear,
-         "corn": corn, "seedling": seedling, "log": log, "stump": stump, "stone": stone, "bale": bale, "crane": crane, "fencepost": fencepost, "pole": pole, "farmstead": farmstead}
+         "corn": corn, "seedling": seedling, "log": log, "stump": stump, "stone": stone, "bale": bale, "crane": crane, "fencepost": fencepost, "pole": pole, "farmstead": farmstead, "sage": sage, "saltwort": saltwort, "fern": fern, "mound": mound, "slab": rockslab}
 LANDMARKS = {"windmill": windmill, "windmill-rotor": windmill_rotor, "stock-tank": stock_tank, "lookout": lookout, "pivot": pivot, "elevator": elevator, "nursery-shed": nursery_shed, "earthlodge-ring": lodge_ring,
-             "blind": blind, "bridge-pier": bridge_pier, "overlook": overlook, "old-oak": old_oak, "shelterbelt": shelterbelt}
-STIFF = ("log", "stump", "stone", "bale", "crane", "fencepost", "pole", "farmstead")
-GROWN = {"yucca": 1.35, "sunflower": 1.45, "coneflower": 1.4, "penstemon": 1.6, "milkweed": 1.25, "pricklypear": 1.4, "cattail": 1.15}     # and a little larger
+             "blind": blind, "bridge-pier": bridge_pier, "overlook": overlook, "old-oak": old_oak, "shelterbelt": shelterbelt,
+             "butte": butte, "toadstool": toadstool, "falls": falls, "falls-water": falls_water, "burnline": burnline, "saltflat": saltflat}
+STIFF = ("log", "stump", "stone", "bale", "crane", "fencepost", "pole", "farmstead", "mound", "slab")
+GROWN = {"yucca": 1.35, "sunflower": 1.45, "coneflower": 1.4, "penstemon": 1.6, "milkweed": 1.25, "pricklypear": 1.4, "cattail": 1.15, "saltwort": 1.7, "sage": 1.3, "fern": 1.2}     # and a little larger
 
 def material():
     from halsey_kit import ink_material
@@ -361,7 +469,7 @@ def build():
     c = bpy.data.collections.new("flora"); bpy.context.scene.collection.children.link(c); x = 0
     for n, f in TREES.items():
         for tag, P in ((f"{n}.0", f(0)), (f"{n}.1", f(1)), (f"{n}.far", f(0, True))): c.objects.link(mesh(tag, P))
-    c.objects.link(mesh("windmill-rotor", windmill_rotor()))
+    c.objects.link(mesh("windmill-rotor", windmill_rotor())); c.objects.link(mesh("falls-water", falls_water()))
     global BOLD
     for n, f in SMALL.items():
         BOLD = 1.0 if n in STIFF else 1.9; P = f(); BOLD = 1.0

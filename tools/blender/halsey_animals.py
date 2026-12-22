@@ -2,7 +2,7 @@
 
     blender -b -P tools/blender/halsey_animals.py -- --save art/wander/animals.blend --export prototypes/sitting/wander/animals.glb
 
-Crane, meadowlark, bison, coyote, jackrabbit, box turtle, pronghorn. Real sizes, in meters, standing on the origin facing -Y.
+Crane, meadowlark, bison, coyote, jackrabbit, box turtle, pronghorn, bighorn ram, prairie dog, snow goose, burrowing owl. Real sizes, in meters, standing on the origin facing -Y.
 Markings are tone, since the press prints in five inks: the pronghorn's white rump, the jackrabbit's black ear tips,
 the coyote's dark tail tip, the meadowlark's black V. The sandhill crane's red crown is set pale, to catch the light.
 Clip names are animal_clip ("crane_dance"). Refining by hand: as for the people, open the .blend, keep the names,
@@ -99,6 +99,24 @@ COYOTE = beast(dict(h=.6, back=.56, trunk=[K(.36, .56, .04, .05, .05, .6, HI), K
 HARE = beast(dict(h=.3, back=.24, trunk=[K(.17, .20, .03, .03, .04, .9, HI), K(.13, .20, .075, .10, .085, .55, HI), K(.03, .21, .078, .10, .085, .55, HI), K(-.08, .21, .062, .08, .06, .55, CX), K(-.15, .23, .042, .05, .05, .6, CX)], coat=lambda u, th: .98 if abs(th) < .9 else None, fore=(.032, -.10, .16, .09, .020, .010), rear=(.055, .10, .16, .09, .042, .014), knee=.035, tone=.58, leg=.72, neck=(-.14, .25), head=(-.20, .32), nr=.045, nin=.03, ntone=.6, htone=.56, hr=.040, muzzle=.075, drop=.03, snout=.55, mtone=.75, ear=(.018, .03, .03, .185, .022), etone=.72, etip=.02, tail=[(.17, .21, .018, .1), (.20, .215, .024, .95), (.225, .22, .008, .95)]))
 px = loft([ring((.038, -.60, .985), .018, .026, _h, .08), ring((.052, -.61, 1.09), .012, .030, _h, .08), ring((.060, -.60, 1.18), .009, .013, _h, .1), ring((.040, -.565, 1.235), .003, .004, _h, .3)], 6, 2).add(loft([ring((.050, -.63, 1.08), .008, .010, _h, .08), ring((.056, -.675, 1.125), .003, .003, _h, .2)], 5, 1)).both()
 PRONG = beast(dict(h=.8, back=.80, trunk=[K(.46, .82, .05, .07, .06, 1, HI), K(.38, .80, .125, .15, .12, 1.0, HI), K(.24, .79, .135, .16, .125, .60, HI), K(.0, .77, .14, .17, .13, .60, MID), K(-.24, .77, .125, .19, .13, .60, CX), K(-.40, .82, .07, .13, .10, .62, CX)], coat=lambda u, th: 1.0 if u < .18 or abs(th) < 1.25 else None, fore=(.070, -.26, .62, .36, .060, .019), rear=(.080, .30, .68, .40, .085, .020), knee=.07, tone=.62, leg=.85, neck=(-.38, .86), head=(-.58, 1.11), nr=.10, nin=.05, ntone=.60, htone=.56, hr=.070, muzzle=.20, drop=.11, snout=.48, mtone=.2, ear=(.060, .035, .02, .13, .030), etone=.62, tail=[(.45, .86, .030, .9), (.50, .82, .028, 1), (.53, .77, .006, 1)], extra=px, throat=lambda u, th: (1.0 if int(u * 5) % 2 == 0 else .4) if abs(th) < .9 else None))
+def horn():                        # a ram's: back, down and around past the jaw
+    q = []
+    for i in range(9):
+        t = i / 8; a = 1.9 + t * 4.9; rr = .175 * (1 - .10 * t); w = .056 * (1 - t) ** .7 + .008; q.append(ring((.060 + .085 * t ** .7 + .03 * t, -.665 + .060 - C(a) * rr * .95 - .05, 1.105 + S(a) * rr * .95 - .02), w * .8, w, {"head": 1}, .55 if i % 2 else .72))
+    return loft(q, 8, 2, front=(0, 0, 1)).both()
+SHEEP = beast(dict(h=.95, back=.84, trunk=[K(.52, .86, .06, .08, .07, 1, HI), K(.44, .84, .155, .18, .15, 1.0, HI), K(.28, .82, .175, .20, .16, .42, HI), K(.0, .79, .19, .22, .19, .42, MID), K(-.28, .80, .185, .25, .19, .40, CX), K(-.48, .86, .12, .19, .15, .38, CX)], coat=lambda u, th: 1.0 if u < .16 else (.80 if abs(th) < .6 else None), fore=(.092, -.30, .62, .34, .078, .027), rear=(.098, .34, .70, .40, .110, .028), knee=.07, tone=.42, leg=.34, neck=(-.46, .92), head=(-.665, 1.10), nr=.135, nin=.06, ntone=.38, htone=.40, hr=.082, muzzle=.21, drop=.12, snout=.56, mtone=.95, ear=(.066, .03, .0, .085, .022), etone=.5, tail=[(.52, .90, .030, .3), (.56, .85, .024, .2), (.58, .79, .006, .2)], extra=horn()))
+DOG = beast(dict(h=.24, back=.105, trunk=[K(.13, .085, .025, .025, .03, .7, HI), K(.10, .088, .055, .055, .055, .66, HI), K(.02, .090, .060, .060, .060, .66, HI), K(-.06, .095, .048, .050, .045, .66, CX), K(-.11, .105, .030, .036, .034, .68, CX)], coat=lambda u, th: .95 if abs(th) < 1.0 else None, fore=(.032, -.075, .075, .040, .015, .009), rear=(.042, .075, .075, .040, .026, .012), knee=.014, tone=.66, leg=.74, neck=(-.105, .115), head=(-.150, .140), nr=.038, nin=.02, ntone=.68, htone=.64, hr=.034, muzzle=.048, drop=.014, snout=.55, mtone=.8, ear=(.024, .018, .014, .016, .010), etone=.5, tail=[(.13, .09, .014, .6), (.18, .085, .014, .5), (.215, .082, .006, .04)]))
+GOOSE = bird("goose", (.26, -.16, .30, .105, .110), (0, -.24, .60, .040), (.050, .22, .012), (.70, .30), .075, (1.15, .75, .02, 1.40, .60, .04), dict(back=.98, belly=.90, neck=.99, head=.99, crown=.99, cheek=.99, tail=.96, wing=.96, quill=.05))
+def owl():
+    """A burrowing owl: long bare legs, a flat round head, a pale brow, standing up straight at the door."""
+    B, P = bird("owl", (.075, -.040, .150, .050, .060), (0, -.030, .235, .044), (.022, .100, .0065), (.24, .125), .050, (1.2, .45, .03, 1.7, .40, .06), dict(back=.42, belly=.84, breast=.55, neck=.5, head=.42, crown=.40, cheek=.92, tail=.36, wing=.44, quill=.30))
+    for s in (1, -1): P.add(ball((s * .019, -.073, .243), .0135, {"head": 1}, .97, 7, 5)); P.add(ball((s * .019, -.085, .243), .0070, {"head": 1}, .02, 6, 4))
+    return B, P
+def o_idle(t): p = t * TAU; k = up(S(p * 2)) ** 6; return {**folded(), "body": (-34, 0, 0), "neck": (22, 0, 0), "head": (10 + 12 * k, 0, 46 * S(p) + 20 * S(p * 2)), "tail": (6, 0, 0), "legL": (34, 0, 0), "legR": (34, 0, 0), "@body": (0, 0, .006 - .030 * k)}
+def d_stand(t):         # upright at the door, paws on the belly, looking all round
+    p = t * TAU; return {"root": (-66, 0, 0), "@root": (0, -.030, .115), "hindL": (62, 0, 4), "hindR": (62, 0, -4), "foreL": (34, 0, 14), "foreR": (34, 0, -14), "fore2L": (-34, 0, 0), "fore2R": (-34, 0, 0), "neck": (20, 0, 0), "head": (42, 30 * S(p) + 14 * S(p * 2), 0), "tail": (50 + 10 * up(S(p * 6)), 0, 0)}
+def d_yip(t):           # the jump-yip: thrown straight up, head back
+    p = t * TAU; k = up(S(p)) ** .8; o = d_stand(0); o.update({"root": (-66 - 24 * k, 0, 0), "@root": (0, -.030, .115 + .085 * k), "head": (42 - 62 * k, 0, 0), "foreL": (34 - 110 * k, 0, 20), "foreR": (34 - 110 * k, 0, -20), "fore2L": (-34 + 30 * k, 0, 0), "fore2R": (-34 + 30 * k, 0, 0)}); return o
 def q_idle(t): p = t * TAU; return {"chest": (0, .6 * S(p), 0), "neck": (3 * S(p), 0, 9 * S(p)), "head": (2 * S(p * 2), 0, 8 * S(p + .6)), "earL": (0, 10 * up(S(p * 5)) ** 4, 0), "earR": (0, -10 * up(S(p * 3 + 1)) ** 4, 0), "tail": (4 * S(p * 2), 0, 16 * S(p * 3))}
 def q_graze(down, dip=2):
     def f(t): p = t * TAU; k = S(p * 6); return {"chest": (dip, 0, 0), "foreL": (-dip, 0, 0), "foreR": (-dip, 0, 0), "neck": (down + 2 * k, 0, 12 * S(p)), "head": (-down * .25 + 5 * k, 0, 6 * S(p * 2)), "tail": (2, 0, 18 * S(p * 4)), "earL": (0, 8 * up(S(p * 4)) ** 3, 0), "earR": (0, -8 * up(S(p * 5)) ** 3, 0)}
@@ -144,6 +162,10 @@ def build():
            "bison": (BISON, [("idle", 120, q_idle, 5), ("graze", 144, q_graze(26), 4), ("walk", 44, q_walk(20, 34, .014), 2), ("run", 18, q_run(38, 60, .10, 7), 1)]),
            "coyote": (COYOTE, [("idle", 96, q_idle, 4), ("walk", 24, q_walk(27, 46, .010), 2), ("run", 13, q_run(50, 70, .07, 14), 1), ("howl", 96, c_howl, 3)]),
            "hare": (HARE, [("idle", 96, h_sit, 3), ("run", 11, h_hop, 1)]), "pronghorn": (PRONG, [("idle", 120, q_idle, 5), ("graze", 120, q_graze(112, 11), 4), ("walk", 32, q_walk(24, 44, .012), 2), ("run", 13, q_run(52, 76, .10, 9), 1)]),
+           "sheep": (SHEEP, [("idle", 120, q_idle, 5), ("graze", 132, q_graze(96, 9), 4), ("walk", 38, q_walk(21, 38, .012), 2), ("run", 15, q_run(46, 70, .12, 9), 1)]),
+           "dog": (DOG, [("idle", 96, d_stand, 3), ("graze", 80, q_graze(38, 3), 3), ("yip", 34, d_yip, 2), ("run", 10, q_run(48, 60, .03, 12), 1)]),
+           "goose": (GOOSE, [("idle", 84, b_idle, 4), ("peck", 84, b_peck, 2), ("walk", 24, b_walk, 2), ("fly", 13, b_fly, 1), ("call", 60, b_call, 2)]),
+           "owl": (owl(), [("idle", 110, o_idle, 3), ("fly", 12, b_fly, 1)]),
            "turtle": (turtle(), [("idle", 120, t_idle, 5), ("walk", 48, t_walk, 3)])}
     for n, ((bones, P), clips) in KIT.items():
         c = collection("animals"); arm = armature(n + "_rig", [(n + "_" + b, h, t, p and n + "_" + p) for b, h, t, p in bones], c); P.w = [{n + "_" + b: x for b, x in w.items()} for w in P.w]; to_object(n, P, arm, c)
