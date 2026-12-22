@@ -9,7 +9,7 @@ const STYLE = process.env.WANDER || 'balanced';
 const WS = { hurt: 0, cards: 0, n: 0, storms: 0, nights: 0, beds: 0, bought: 0 };
 function wander(G) {
   if (STYLE === 'off') return;
-  const reg = H.regionAt(G.walk.i); if (!reg.wander) return;
+  const reg = H.regionAt(G, G.walk.i); if (!reg.wander) return;
   const W = WR.start(G, reg.wander, H.forks(G)[0]); WS.n++;
   const knows = !!W.storm;                                     // the player can see weather coming in the sky
   const greedy = STYLE === 'greedy', cautious = STYLE === 'cautious';

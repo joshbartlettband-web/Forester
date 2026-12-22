@@ -1,0 +1,34 @@
+{
+ "night-pineridge": [
+  "!Make the first photograph into the same place at night. Keep the exact same composition, camera position, buildings, trees, water and land. The sky becomes a dark night sky glowing with aurora, colored like the second photograph: magenta and pink with a soft green band, a few stars. The land is dark and lit faintly pink and green by the aurora; no lamps or lit windows. Large-format long-exposure photograph, fine grain, muted. No text.",
+  "3:2",
+  [
+   "art/rendered/pineridge.jpg",
+   "art/instagram/aurora-1.jpg"
+  ]
+ ],
+ "night-loess-canyons": [
+  "!Make the first photograph into the same place at night. Keep the exact same composition, camera position, buildings, trees, water and land. The sky becomes a dark night sky glowing with aurora, colored like the second photograph: magenta and pink with a soft green band, a few stars. The land is dark and lit faintly pink and green by the aurora; no lamps or lit windows. Large-format long-exposure photograph, fine grain, muted. No text.",
+  "3:2",
+  [
+   "art/rendered/loess-canyons.jpg",
+   "art/instagram/aurora-1.jpg"
+  ]
+ ],
+ "night-rainwater": [
+  "!Make the first photograph into the same place at night. Keep the exact same composition, camera position, buildings, trees, water and land. The sky becomes a dark night sky glowing with aurora, colored like the second photograph: magenta and pink with a soft green band, a few stars. The land is dark and lit faintly pink and green by the aurora; no lamps or lit windows. Large-format long-exposure photograph, fine grain, muted. No text.",
+  "3:2",
+  [
+   "art/rendered/rainwater.jpg",
+   "art/instagram/aurora-1.jpg"
+  ]
+ ],
+ "night-salt-marsh": [
+  "!Make the first photograph into the same place at night. Keep the exact same composition, camera position, buildings, trees, water and land. The sky becomes a dark night sky glowing with aurora, colored like the second photograph: magenta and pink with a soft green band, a few stars. The land is dark and lit faintly pink and green by the aurora; no lamps or lit windows. Large-format long-exposure photograph, fine grain, muted. No text.",
+  "3:2",
+  [
+   "art/rendered/salt-marsh.jpg",
+   "art/instagram/aurora-1.jpg"
+  ]
+ ]
+}

@@ -28,8 +28,13 @@ window.HSCENE = (() => {
     ashfall:    { img: 'ashfall', fy: .55, arch: { k: 'arch-celadon', cx: .1, ground: .98, h: .5 }, beasts: ['rhino'] },
     lexington:  { img: 'lexington', fy: .55, arch: { k: 'arch-red-hook', cx: .46, ground: .98, h: .42 }, beasts: ['crane', 'coyote'], murmur: true },
     nebraskacity: { img: 'nebraskacity', fy: .55, arch: { k: 'arch-red-blue', cx: .84, ground: .98, h: .5 }, beasts: ['owl', 'jackrabbit'], murmur: true },
+    omaha:      { img: 'omaha', fy: .55, arch: { k: 'arch-red-hook', cx: .86, ground: .98, h: .46 }, beasts: ['owl', 'coyote'], murmur: true },
     capitol:    { img: 'capitol', fy: .5, arch: { k: 'arch-white', cx: .2, ground: .98, h: .5 }, beasts: ['owl', 'gatewalker'] },
     ponca:      { img: 'ponca', fy: .55, arch: { k: 'arch-red-blue', cx: .84, ground: .98, h: .46 }, beasts: ['coyote', 'owl'], murmur: true },
+    fortrob:    { img: 'pineridge', fy: .55, arch: { k: 'arch-carved', cx: .68, ground: .97, h: .36 }, beasts: ['coyote', 'owl'] },
+    loesscanyons: { img: 'loess-canyons', fy: .5, arch: { k: 'arch-black', cx: .12, ground: .98, h: .42 }, beasts: ['jackrabbit', 'folded'] },
+    rainwater:  { img: 'rainwater', fy: .5, arch: { k: 'arch-celadon', cx: .86, ground: .98, h: .5 }, beasts: ['crane', 'gatewalker'], murmur: true },
+    saltmarsh:  { img: 'salt-marsh', fy: .5, arch: { k: 'arch-white', cx: .24, ground: .98, h: .46 }, beasts: ['turtle', 'listener'] },
     techhigh:   { img: 'techhigh', fy: .5, arch: { k: 'arch-white', cx: .1, ground: .99, h: .44 }, beasts: ['owl', 'chandelier'] },
     bridge:     { img: 'bridge', fy: .5, arch: { k: 'arch-celadon', cx: .14, ground: .99, h: .48 }, beasts: ['gatewalker'] },
   };

@@ -93,6 +93,11 @@ h1{font:400 40px/1 var(--hand);margin:0;color:var(--on);text-shadow:0 3px 0 var(
 .band{position:relative;padding:6px;border:var(--k) solid var(--ink);border-radius:14px;
   background:var(--speck),linear-gradient(#a87050,#7a4a30);box-shadow:0 var(--lip) 0 var(--ink),8px 14px 0 var(--cast),inset 0 2px 0 rgba(255,255,255,.3),inset 0 -4px 0 #5a321e}
 .band canvas{display:block;width:100%;height:auto;aspect-ratio:960/360;max-width:100%;touch-action:none;border:2px solid var(--ink);border-radius:8px;box-shadow:0 0 0 2px #e2bd62}
+/* the land, still there while you sit: the Wander's own canvas, moved into the frame */
+.band.three #band{display:none}
+.band:not(.three) #stage{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);aspect-ratio:auto;opacity:0;pointer-events:none}
+.band .where.can{cursor:pointer}.band .where.can::before{content:"";position:absolute;inset:-9px -8px}
+.band .where .flip{font:600 12px/1 var(--text);margin-left:8px;padding:2px 6px;border-radius:4px;background:rgba(31,27,46,.14);vertical-align:2px}
 .band .where{position:absolute;left:16px;bottom:14px;border-radius:6px;padding:2px 10px 0;font:400 21px var(--hand)}
 .sitter{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,300px);gap:18px;align-items:start}
 #portrait{width:calc(100% - 14px);height:auto;aspect-ratio:3/4;display:block;border:var(--k) solid var(--ink);border-radius:8px;max-width:100%;background:var(--bisque);
@@ -398,6 +403,9 @@ dialog[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden
   #sitView>*{flex:none}
   .band{padding:3px;border-radius:11px;box-shadow:0 var(--lip) 0 var(--ink),inset 0 2px 0 rgba(255,255,255,.3),inset 0 -3px 0 #5a321e}
   .band canvas{border-radius:7px}
+  .band.held{flex:1 1 0!important;min-height:calc((100vw - 18px) * .375);max-height:min(44dvh,360px)}
+  .band.held canvas{height:100%;aspect-ratio:auto;object-fit:cover}
+  .band.held~.handsec{flex:0 1 auto!important}
   .band .where{top:9px;bottom:auto;left:9px;font-size:15px;padding:1px 7px 0}
   .band .intent{position:absolute;right:9px;bottom:9px;max-width:64%;padding:4px 9px 4px 12px;border-width:2px;cursor:pointer;margin:0;--lip:3px;border-left:7px solid var(--kc)}
   .band .intent .lab,.band .intent p{display:none}
@@ -709,11 +717,31 @@ function renderTop(){
 
 /* ---------- the map ---------- */
 /* Neon's place motifs: which tune each place plays when you arrive */
-const MOTIF={halsey:'sandhills',thedford:'sandhills',sandhills:'sandhills',dismal:'sandhills',brokenbow:'sandhills',loup:'loup',platte:'platte',archway:'platte',columbus:'platte',mainstreet:'missouri',courthouse:'courthouse',bridge:'missouri',kingsley:'platte',niobrara:'loup',scottsbluff:'sandhills',toadstool:'sandhills',oneill:'sandhills',ashfall:'sandhills',lexington:'platte',nebraskacity:'missouri',capitol:'courthouse'};
-const KEY=[0,0,2,2,5,5,7,7],WATER=new Set(['loup','platte','columbus','bridge','kingsley','niobrara','nebraskacity']);
+const MOTIF={halsey:'sandhills',thedford:'sandhills',sandhills:'sandhills',dismal:'sandhills',brokenbow:'sandhills',loup:'loup',platte:'platte',archway:'platte',columbus:'platte',mainstreet:'missouri',courthouse:'courthouse',bridge:'missouri',kingsley:'platte',niobrara:'loup',scottsbluff:'sandhills',toadstool:'sandhills',oneill:'sandhills',ashfall:'sandhills',lexington:'platte',nebraskacity:'missouri',capitol:'courthouse',fortrob:'sandhills',loesscanyons:'platte',rainwater:'platte',saltmarsh:'missouri'};
+const KEY=[0,0,2,2,5,5,7,7],WATER=new Set(['loup','platte','columbus','bridge','kingsley','niobrara','nebraskacity','rainwater']);
 function setLight(c,place){const T=place&&TELLER[place];const light=T&&T.place==='courthouse'?'lamp':HSCENE.LIGHT(c);document.body.dataset.light=light;HSOUND.setRegion({key:KEY[c]||0,time:light==='night'?'night':'day',water:!!(T&&WATER.has(T.place))})}
 let SC=null;
 let WK=null,FORKS=null;
+/* ---------- the stage: while you sit with someone, the Wander stays, looking over your shoulder at them ---------- */
+let ST=null,NEXT=null;
+const hush=f=>{try{return f()}catch(e){console.warn('stage',e)}};
+function seat(w,key){const S=G.S,cv=w.canvas;if(!w.sit(key,{warm:S.cred/S.threshold,kind:S.intent.kind,met:!!S.answered})){w.destroy();cv.remove();return false}
+  if(cv.id!=='stage'){cv.replaceWith(cv.cloneNode());cv.id='stage';cv.className='';cv.setAttribute('aria-label','The two of you, where you met');$('.band').prepend(cv)}
+  ST=w;$('#pins').innerHTML='';showStage(true);return true}
+function showStage(on){$('.band').classList.toggle('three',!!(on&&ST));$('.band').classList.toggle('held',!!ST);whereLabel()}
+function endStage(){if(ST){hush(()=>ST.destroy());ST=null}if(NEXT){hush(()=>NEXT.w.destroy());NEXT=null}const c=$('#stage');if(c)c.remove();$('.band').classList.remove('three','held');$('#sitView').inert=false}
+const staged=()=>ST&&$('.band').classList.contains('three');
+/* where a telling flies to: their face, or the drawing of it */
+const theirFace=()=>(staged()&&hush(()=>ST.faceRect()))||$('#portrait').getBoundingClientRect();
+function whereLabel(){const T=G&&G.S&&G.S.T,el=$('#where');if(!T)return;const k=G.S.node.kind;el.innerHTML=T.placeName+(k==='holdout'?' · a holdout':k==='bridge'?' · the end of the Survey':'')+(ST?`<span class="flip">${staged()?'Photo':'Land'}</span>`:'');
+  el.classList.toggle('can',!!ST);if(ST){el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',staged()?'Turn over to the photograph of this place':'Back to the land')}else{el.removeAttribute('role');el.removeAttribute('tabindex');el.removeAttribute('aria-label')}}
+/* turn the picture over: the photograph of this place is still on the back */
+async function flip(){if(!ST||!G.S)return;HSOUND.play('tock',0);const on=!staged();showStage(on);ST.quiet=!on;if(!on&&!SC)SC=await HSCENE.mount($('#band'),G.S.T,G.S.node)}
+/* no walk to come from (dev mode): set the two of you down where this teller would be waiting */
+async function stageFor(node){const S=G.S,T=S.T;if(!(G.wander&&WB&&window.HWANDER&&window.THREE&&THREE.GLTFLoader))return;
+  const biome=DEV.biome||HGEN.regionAt(G,Math.max(0,G.walk.i-1)).wander,cv=document.createElement('canvas');cv.id='stage';$('.band').prepend(cv);
+  try{const w=await HWANDER.mount(cv,{url:`wander/${biome}.glb`,biome,me:G.me,runSeed:G.seed,waiting:[T],light:HSCENE.LIGHT(node.c),seed:G.seed*31+G.walk.i*977,exits:1,arches:[ARCHES[G.walk.i%ARCHES.length]],pins:{},steady:+(location.hash.match(/steady(\d)/)||[])[1]||0,dev:DEV});
+    if(G.S!==S||S.result||ST){w.destroy();cv.remove();return}w.teleport('exit.0',1,4);seat(w,'exit.0')}catch(e){console.warn('stage',e);cv.remove()}}
 const ARCHES=['arch-red-blue','arch-black','arch-carved','arch-red-hook','arch-white','arch-celadon'];
 const FIGURES=['traveler','dancer','faint-figure','bin-walker'];
 const KLABEL={sitting:'Someone to sit with',holdout:'A holdout: harder, and a keepsake',road:'The road',arch:'Rest, or retell a story',courthouse:'File stories, take a keepsake',bridge:'The end of the Survey'};
@@ -721,12 +749,13 @@ function renderMe(){const me=G.me,be=HGEN.becoming(me),said=me.said[me.said.leng
   $('#me').innerHTML=`<span class="nm">${me.name}</span>, ${me.age}${me.age!==me.startAge?` <span class="long-me" title="older than when you set out">(set out at ${me.startAge})</span>`:''}<span class="long-me"><br>${me.days?`Day ${me.days} of the Survey`:'Called to the Survey'}</span>${be?`<br><span class="be">Someone ${be}</span>`:''}${said?`<span class="said">${said}</span>`:''}`}
 async function showMap(){
   if(SC){SC.destroy();SC=null}
+  endStage();
   $('#sitView').hidden=true;$('#mapView').hidden=false;renderTop();
   const opts=FORKS=HGEN.forks(G),i=G.walk.i,c=opts[0].c;setLight(c);renderMe();
   $('#stopNo').textContent=i>=G.walk.N-1?'The Missouri':`${opts[0].region} · stop ${i+1} of ${G.walk.N}`;
   $('#forks').innerHTML=opts.map((n,j)=>`<button type="button" class="fork k-${n.kind}" data-j="${j}"><span class="n">${j+1}</span><span class="seen">${n.seen}</span><span class="k">${KLABEL[n.kind]}</span></button>`).join('');
   if(WK){WK.destroy();WK=null}
-  const reg=HGEN.regionAt(i);
+  const reg=HGEN.regionAt(G,i);
   const bio=DEV.biome||reg.wander;
   if(G.wander&&WB&&bio&&window.HWANDER&&window.THREE&&THREE.GLTFLoader)try{return await showWander(opts,bio,c)}catch(e){console.warn('wander',e)}
   $('#walkbox').classList.remove('portrait');$('#whud').hidden=true;$('#wsheet').hidden=true;
@@ -820,7 +849,7 @@ async function leaveBy(j){
   if(G.over){if(WK){WK.destroy();WK=null}return endRun()}
   HSOUND.play('step');WK&&WK.pause(true);
   if(WK&&n.teller){WK.focus(`exit.${j}`);await WK.misregister(1100)}
-  const w=WK;WK=null;W=null;if(w)w.destroy();
+  const w=WK;WK=null;W=null;if(w&&n.teller)NEXT={w,key:`exit.${j}`};else if(w)w.destroy();   // whoever you walked up to comes with you into the sitting
   visit(HGEN.go(G,n))}
 /* the crane count: the 3D print peels up off the press, and the count is underneath */
 function craneCount(){return new Promise(res=>{
@@ -837,6 +866,7 @@ $('#forks').onclick=e=>{const b=e.target.closest('[data-j]');if(!b||!FORKS)retur
   HSOUND.play('step');
   $('#forks').querySelectorAll('.fork').forEach(x=>x.disabled=true);
   if(WK)WK.pick(j);else visit(HGEN.go(G,FORKS[j]))};
+$('#where').onclick=flip;$('#where').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}};
 $('#skipWalk').onclick=()=>{if(WK)WK.skip()};
 function peek(n,can,go){const T=n.teller&&TELLER[n.teller];
   const face=T?`<img src="${T.drawing}" alt="">`:`<img class="ic" src="icons/${KICON[n.kind]}.svg" alt="">`;
@@ -856,8 +886,9 @@ function visit(n){
 async function enterSitting(node){
   K.startSitting(G,node);const S=G.S,T=S.T;sel=[];SEEN.clear();
   $('#mapView').hidden=true;$('#sitView').hidden=false;scrollTo({top:0});
-  $('#where').textContent=T.placeName+(node.kind==='holdout'?' · a holdout':node.kind==='bridge'?' · the end of the Survey':'');
-  setLight(node.c,T.id);HSOUND.motif(MOTIF[T.place]||'sandhills');pollenFor();if(SC)SC.destroy();SC=await HSCENE.mount($('#band'),T,node);
+  setLight(node.c,T.id);HSOUND.motif(MOTIF[T.place]||'sandhills');pollenFor();if(SC){SC.destroy();SC=null}
+  const from=NEXT;NEXT=null;endStage();whereLabel();
+  if(!(from&&hush(()=>seat(from.w,from.key)))){SC=await HSCENE.mount($('#band'),T,node);stageFor(node)}
   P=await HE.makePortrait({drawing:T.drawing,photo:T.photo});
   RUN.sittings.push({place:T.place,teller:T,tellings:[],result:null});setTimeout(()=>{if(G.S===S&&!S.log.some(l=>l.t==='tell'))recSay(RC.opening({teller:T,placeKey:T.place,threshold:S.threshold}))},900);
   note(node.kind==='holdout'?`${first(T.name)} never signed the agreement. Their stories can’t be filed, but beat their doubt and they’ll give you a keepsake.`:node.kind==='bridge'?`The last sitting. ${first(T.name)} decides how you leave the Survey.`:S.heard?`<b>${first(T.name)} has heard of you</b>: someone ${HGEN.BECOMING[G.me.becoming]}. Their reservation is already answered.`:`${first(T.name)} ${T.job||''}. Read what they’ll do today, then pick stories from your hand and tell them.`);render()}
@@ -872,7 +903,7 @@ function placeReadout(){const home=dlg.open?dlg:$('.band');if(readout.parentElem
 REC.caption((said,full,done)=>{
   const onSheet=sheet&&sheet.isConnected&&dlg.open;
   placeReadout();clearTimeout(roT);readout.classList.toggle('on',!onSheet);readout.classList.toggle('done',done);
-  readout.querySelector('.txt').textContent=said.length>150?'…'+said.slice(-150):said;
+  const cap=!onSheet&&staged()&&$('.band').clientHeight<200?27:150;readout.querySelector('.txt').textContent=said.length>cap?'…'+said.slice(-cap):said;   // a short frame shows one line of it, so there's room for a face
   if(done)roT=setTimeout(()=>readout.classList.remove('on'),2400);
   if(sheet&&sheet.isConnected){let at=0;for(const el of sheet.querySelectorAll('.recline')){const t=el.dataset.t,end=at+t.length;
     if(said.length>=end)el.innerHTML=`<span class="said">${esc(t)}</span>`;else if(said.length>at){el.innerHTML=`<span class="said now">${esc(t.slice(0,said.length-at))}</span>${esc(t.slice(said.length-at))}`;
@@ -1002,6 +1033,7 @@ function render(){
   $('#tchips').innerHTML=`<span class="chip want">Wants <b>${T.want}</b></span><span class="chip res${S.reservation?'':' done'}" title="Halves your Vivid until answered">Reservation: <b>${ph?(S.reservation?'½ Vivid':'answered'):T.reservation.text}</b></span>${T.family&&!ph?`<span class="chip kin" title="${FAMILY}">${FAMILY_SHORT}</span>`:''}${T.nation?`<span class="chip kin" title="${T.visiting?'Up from Oklahoma, where the nation was removed to':''}">${T.nation}${T.visiting&&!ph?' · up from Oklahoma':''}</span>`:''}`;
   const I=S.intent,ic={ask:'place',doubt:'holdout',own:'story',quiet:'trust'}[I.kind],bp=G.keeps.includes('bearpaw');
   const what=ph?{ask:`${I.label}: fits weigh ×2`,doubt:`Doubt ${I.n}, unless ${T.want}`,own:'Tells one of theirs',quiet:'Goes quiet: −1 rep'}[I.kind]:{ask:I.label,doubt:`Doubt ${I.n}`,own:'Tells one of their own',quiet:'Goes quiet'}[I.kind];
+  if(ST)hush(()=>ST.intent(I.kind,!!S.answered,S.cred/S.threshold));
   const why={ask:`Stories that fit weigh double today.`,doubt:`At the end of the day they knock ${I.n} off your cred${bp?'':' and you lose 1 standing'}, unless you tell them something about ${T.want}.`,own:`One of their stories is in your hand today. Tell it back to them for a Thread.`,quiet:`You’ll have one less reputation tomorrow.`}[I.kind];
   $('#intent').className='intent k-'+I.kind;$('#intent').innerHTML=`<span class="lab">Today they</span><span class="what"><img src="icons/${ic}.svg" alt="">${what}</span><p>${why}</p>`;
   $('#cred').textContent=S.cred;$('#thr').textContent=S.threshold;$('#barFill').style.width=Math.min(100,S.cred/S.threshold*100)+'%';
@@ -1036,10 +1068,10 @@ function countUp(from,to){const el=$('#cred'),steps=Math.min(14,Math.max(4,Math.
 function floatAt(el,text,bad){const r=el.getBoundingClientRect(),f=document.createElement('div');f.className='float'+(bad?' bad':'');f.textContent=text;f.style.left=(r.left+r.width/2-40)+'px';f.style.top=(r.top-10)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1400)}
 $('#tellBtn').onclick=()=>{
   const S=G.S,cards=[...sel],before=S.cred,from=$('#slots').getBoundingClientRect(),e=K.tell(G,cards);if(!e)return;sel=[];
-  weave(from,$('#portrait').getBoundingClientRect(),{color:INK[cards.map(c=>c.event).find(Boolean)]||'#F4D35E',strands:Math.max(2,cards.length),ms:800});
+  weave(from,theirFace(),{color:INK[cards.map(c=>c.event).find(Boolean)]||'#F4D35E',strands:Math.max(2,cards.length),ms:800});
   floatAt($('#calc'),`+${e.total}`);if(e.standing){HSOUND.play('standing');setTimeout(()=>floatAt($('#stand'),`${e.standing} standing`,true),300)}
   HSOUND.play('tell',e.total);shake(e.total);if(e.answer)setTimeout(()=>HSOUND.play('answer'),350);
-  const ev=cards.map(c=>c.event).find(Boolean)||null;if(SC)SC.tell(ev,e.total);
+  const ev=cards.map(c=>c.event).find(Boolean)||null;if(SC)SC.tell(ev,e.total);if(ST)hush(()=>ST.told({big:e.total/S.threshold,warm:S.cred/S.threshold,answer:!!e.answer}));
   const last=S.log[S.log.length-2];
   RUN.entries++;RUN.told+=cards.length;curSitting().tellings.push({cards,total:e.total});recSay(RC.entry({n:RUN.entries,cards,e,seed:G.seed+RUN.entries*31}));
   note(`You told ${cards.map(c=>`“${c.title}”`).join(', ')}.${e.answer?` <b>${first(S.T.name)}’s reservation is answered.</b>`:''}${last&&last.t==='warm'?` <b>They open up: +1 reputation a day.</b>`:''}`,{spoken:true});
@@ -1049,13 +1081,18 @@ $('#endBtn').onclick=()=>{
   HSOUND.play('day');if(out.doubt){HSOUND.play('doubt');buzz([20,40,30]);floatAt($('#bar'),`−${out.doubt} doubt`,true)}
   if(out.standing)setTimeout(()=>floatAt($('#stand'),'−1 standing',true),250);
   if(G.over)return endRun();
-  if(out.result){HSOUND.play(out.result==='won'?'win':'lose');curSitting().result=out.result;if(S.node.kind!=='bridge')recSay(RC.close({teller:S.T,result:out.result,cred:S.cred,threshold:S.threshold,holdout:S.node.kind==='holdout'}));if(S.node.kind==='bridge')return endings();return out.result==='won'?tradeDialog():lostDialog()}
+  if(out.result){HSOUND.play(out.result==='won'?'win':'lose');curSitting().result=out.result;if(S.node.kind!=='bridge')recSay(RC.close({teller:S.T,result:out.result,cred:S.cred,threshold:S.threshold,holdout:S.node.kind==='holdout'}));const next=()=>S.node.kind==='bridge'?endings():out.result==='won'?tradeDialog():lostDialog();
+    if(!staged()||HE.RM)return next();
+    /* let them answer first */
+    ST.end(out.result);$('#cred').textContent=S.cred;$('#sitView').inert=true;return void setTimeout(()=>{$('#sitView').inert=false;if(G.S===S)next()},1250)}
+  if(ST)hush(()=>ST.pass(!!out.doubt));
   note(out.doubt?`They didn’t hear what they wanted. −${out.doubt} cred${out.standing?', −1 standing':''}.`:`Day ${S.day}.${S.intent.kind==='own'?' They tell you one of theirs.':''}`);render()};
 
 /* ---------- between ---------- */
 const dlg=$('#dlg'),body=$('#dlgBody');
-function open(html,wire,kind=''){dlg.className=kind;body.innerHTML=html;if(!dlg.open)dlg.showModal();wire&&wire(body);body.querySelectorAll('.pg').forEach(paginate)}
+function open(html,wire,kind=''){if(ST&&kind!=='peek')ST.quiet=true;dlg.className=kind;body.innerHTML=html;if(!dlg.open)dlg.showModal();wire&&wire(body);body.querySelectorAll('.pg').forEach(paginate)}
 function close(){if(dlg.open)dlg.close()}
+dlg.addEventListener('close',()=>{if(staged())ST.quiet=false});
 let DRIFT=[],SAIDNOW=null;
 function back(){close();if(G.over)return endRun();if(DRIFT.length)return driftDialog();showMap()}
 /* stories you carried and didn't tell have changed on the road */
@@ -1075,7 +1112,7 @@ function tradeDialog(){
       b.querySelector('#noTake').onclick=()=>{noTake=!noTake;if(noTake)take=null;draw()};
       b.querySelector('#noGive').onclick=()=>{noGive=!noGive;if(noGive)give=null;draw()};
       b.querySelector('#ok').onclick=()=>{const gEl=b.querySelector('#giveRow [aria-pressed="true"]'),from=(gEl&&!gEl.hidden?gEl:$('#hand')).getBoundingClientRect(),traded=take||give;K.trade(G,take,give);if(give)RUN.given++;HSOUND.play('shuffle');
-        const finish=async()=>{close();if(traded)await weave(from,$('#portrait').getBoundingClientRect(),{strands:3,ms:850});back()};
+        const finish=async()=>{close();if(traded){if(ST)hush(()=>ST.hand());await weave(from,theirFace(),{strands:3,ms:850})}back()};
         if(!hold)return finish();
         open(`<h2>${first(T.name)} gives you a keepsake</h2><p class="sub">For beating a holdout. Keepsakes are barn quilts: each one changes a rule for the rest of the run.</p><div class="kpick pg col" id="kpick"></div><div class="row"><button class="btn" id="ok" disabled>Take it</button></div>`,bb=>{
           keepChoice(bb,kopts,k=>{keep=k;bb.querySelector('#ok').disabled=false});
@@ -1112,7 +1149,7 @@ function endings(){
   open(`<h2>The bridge over the Missouri</h2><p class="sub">${won?`${first(S.T.name)} believes you: ${S.cred} of ${S.threshold}.`:`${first(S.T.name)} isn’t sure about you (${S.cred} of ${S.threshold}), and you lose 3 standing. You still choose how you leave.`} Everyone ends the Survey here, one of three ways.</p><div class="road-choices">${Object.entries(K.ENDINGS).map(([k,e],i)=>`<button class="btn${i?' quiet':''}" data-e="${k}">${e.title}</button>`).join('')}</div>`,
     b=>b.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{G.ending=x.dataset.e;G.over=true;endRun()}))}
 function endRun(){
-  if(!G.saved){G.saved=true;if(!G.struck)savePast(G)}
+  if(!G.saved){G.saved=true;if(!G.struck)savePast(G)}if(ST)ST.quiet=true;
   const fs=K.finalScore(G),e=G.ending&&K.ENDINGS[G.ending],toks=runRecord();renderTop();
   PAGE.end=0;open(`<h2>${G.struck?'Your testimony is struck':e?e.title:'The record'}</h2><div class="pg col" data-pg="end"><p class="rank" style="margin:0">${K.rank(G)}</p>${e?`<p class="sub" style="font:400 21px/1.2 var(--hand)">${e.text}</p>`:''}
     <div class="rechd"><b>The record, as filed</b><button class="btn quiet" id="hear">${REC.on?'Read it again':'Read it to me'}</button></div>
@@ -1144,7 +1181,7 @@ const sb=$('#soundBtn');const paintSound=()=>{sb.setAttribute('aria-pressed',HSO
 sb.onclick=async()=>{await HSOUND.toggle();paintSound();if(HSOUND.on)REC.load(HSOUND.ctx);if(G)setLight(G.S&&!$('#sitView').hidden?G.S.node.c:(G.at?K.nodeById(G,G.at).c:0),G.S&&!$('#sitView').hidden?G.S.T.id:null)};
 if(HSOUND.wanted())addEventListener('pointerdown',async function once(){removeEventListener('pointerdown',once);if(!HSOUND.on){await HSOUND.toggle(true);paintSound()}},{once:true});
 $('#howBtn').onclick=()=>(PAGE.how=0,open(`<h2>How the Survey works</h2><div class="sub pg col" data-pg="how" style="max-width:64ch">
-  <p><b>The walk.</b> You walk east from Halsey to the bridge over the Missouri, twelve stops. At each fork you choose by what you can see from the road: someone to sit with, a holdout, something on the road, an arch, a courthouse. Nobody is known ahead of time; every Survey meets different people.</p><p><b>Drift.</b> Stories you carry and don’t tell change between sittings: they grow, fade, move to another place or era, go strange, or forget who told them. The old words stay struck through on the card. Telling a story settles it.</p><p><b>You.</b> What you tell, you become. Tell enough of one kind and people have heard of you: a teller wary of that kind starts with their reservation answered. What people say about you goes into the record, and when your Survey ends you may turn up on someone else’s road.</p><p><b>From the record.</b> Some stories are real: things that happened in Nebraska, from twelve million years ago to now. Hold one to read what happened and where it’s from.</p>
+  <p><b>The walk.</b> You walk from Halsey to the bridge over the Missouri, twelve stops, through about nine of Nebraska’s twelve landscapes. The road is different every time. At each fork you choose by what you can see from the road: someone to sit with, a holdout, something on the road, an arch, a courthouse. Nobody is known ahead of time; every Survey meets different people.</p><p><b>Drift.</b> Stories you carry and don’t tell change between sittings: they grow, fade, move to another place or era, go strange, or forget who told them. The old words stay struck through on the card. Telling a story settles it.</p><p><b>You.</b> What you tell, you become. Tell enough of one kind and people have heard of you: a teller wary of that kind starts with their reservation answered. What people say about you goes into the record, and when your Survey ends you may turn up on someone else’s road.</p><p><b>From the record.</b> Some stories are real: things that happened in Nebraska, from twelve million years ago to now. Hold one to read what happened and where it’s from.</p>
   <p><b>Reputation is what you spend.</b> Each story costs reputation (the pink circle). You get ${K.TRUST} a day, and one more once they’re warm (halfway to their threshold).</p>
   <p><b>Cred is what you win.</b> Tell one to three stories at once: Weight × Vivid. Stories that share a theme, place, era or person raise Vivid. So does a story about what they want.</p>
   <p><b>Reach their threshold within ${DAYS} days</b> and they trade: take one of theirs, give one of yours. Fall short and you lose 3 standing.</p>
@@ -1185,11 +1222,11 @@ const DEV={on:false,biome:null,god:false,speed:1,noclip:false,cam:'follow',raw:f
 try{DEV.on=localStorage.getItem('halsey-dev')==='1'||/dev/.test(location.hash)}catch(e){}
 function devSet(on){DEV.on=on;try{localStorage.setItem('halsey-dev',on?'1':'0')}catch(e){}$('#devBtn').hidden=!on;$('#devToggle').textContent=on?'Dev mode: on':'Dev mode';if(!on){Object.assign(DEV,{biome:null,god:false,speed:1,noclip:false,cam:'follow',raw:false,far:false});WK&&WK.devChanged&&WK.devChanged();$('#devPanel').hidden=true}}
 function devInstall(){if(!G)return;let v=G.standing;Object.defineProperty(G,'standing',{configurable:true,enumerable:true,get:()=>v,set:x=>{v=DEV.god?Math.max(1,x):x}})}   /* god mode: standing never drops below 1 */
-function devLeaveWander(){if(WK){WK.destroy();WK=null}W=null;$('#wsheet').hidden=true;$('#mg').hidden=true}
+function devLeaveWander(){endStage();if(WK){WK.destroy();WK=null}W=null;$('#wsheet').hidden=true;$('#mg').hidden=true}
 function devPanel(){
-  const p=$('#devPanel'),i=G.walk.i,reg=HGEN.regionAt(i),bio=DEV.biome||reg.wander;
+  const p=$('#devPanel'),i=G.walk.i,reg=HGEN.regionAt(G,i),bio=DEV.biome||reg.wander;
   const on=(v,t)=>`<button type="button" class="dv${v?' on':''}"`;
-  const ROUTE=WB?Object.keys(WB.biomes).filter(b=>['forest','sandhills','loup','platte','pivots','bluffs'].includes(b)):[];
+  const ROUTE=WB?Object.keys(WB.biomes).slice().sort((a,b)=>WB.order.indexOf(a)-WB.order.indexOf(b)):[];
   p.innerHTML=`<div class="dvh"><b>Dev mode</b><button type="button" class="dv" data-a="x">Close</button></div>
   <p class="dvr">Stop ${i+1} of ${G.walk.N} · ${reg.name} · ${bio||'no Wander'} · seed ${G.seed}<br>Standing ${G.standing} · cred ${G.purse||0}${W?` · daylight ${W.day}${W.night?' (dark)':''}${W.storm?` · storm: ${W.storm.kind} at ${W.storm.at}${W.gotStorm?', passed':''}`:''}`:''}</p>
   <h4>Go to a stop</h4><div class="dvg">${Array.from({length:G.walk.N},(_,k)=>`${on(k===i)} data-a="stop" data-v="${k}">${k+1}</button>`).join('')}</div>
@@ -1225,6 +1262,6 @@ $('#devBtn').onclick=()=>$('#devPanel').hidden?devPanel():($('#devPanel').hidden
 $('#devToggle').onclick=()=>{devSet(!DEV.on);if(DEV.on)devPanel()};
 devSet(DEV.on);
 newRun();
-window.__sit={get G(){return G},get DEV(){return DEV},sit:j=>{close();if(WK){WK.destroy();WK=null}W=null;visit(HGEN.go(G,HGEN.forks(G)[j||0]))},get WK(){return WK},get W(){return W},road:i=>roadDialog({road:i}),lens:id=>{const c=K.inst(id);open(cardHTML(c,{tag:'div',full:true}),null)},jump:i=>{close();G.walk.i=i;G.walk.forks=null;showMap()},get sel(){return sel.length},clear:()=>{sel=[];render()},pick:i=>{const c=G.S.hand[i];if(c&&!sel.includes(c)&&sel.length<3&&K.costOf(G,c)<=G.S.trust-cost()){sel.push(c);render()}},tell:()=>$('#tellBtn').click(),end:()=>$('#endBtn').click(),visit:id=>{const b=document.querySelector(`[data-id="${id}"]`);if(b&&!b.disabled)b.click()}};
+window.__sit={get ST(){return ST},flip,get G(){return G},get DEV(){return DEV},sit:j=>{close();if(WK){WK.destroy();WK=null}W=null;visit(HGEN.go(G,HGEN.forks(G)[j||0]))},get WK(){return WK},get W(){return W},road:i=>roadDialog({road:i}),lens:id=>{const c=K.inst(id);open(cardHTML(c,{tag:'div',full:true}),null)},jump:i=>{close();G.walk.i=i;G.walk.forks=null;showMap()},get sel(){return sel.length},clear:()=>{sel=[];render()},pick:i=>{const c=G.S.hand[i];if(c&&!sel.includes(c)&&sel.length<3&&K.costOf(G,c)<=G.S.trust-cost()){sel.push(c);render()}},tell:()=>$('#tellBtn').click(),end:()=>$('#endBtn').click(),visit:id=>{const b=document.querySelector(`[data-id="${id}"]`);if(b&&!b.disabled)b.click()}};
 })();
 </script>

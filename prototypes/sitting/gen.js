@@ -11,28 +11,45 @@
 (function (root) {
 'use strict';
 const K = root.SITTING, HIST = root.HISTORY || [];
-Object.assign(K.PLACE, { agate: 'Agate', northplatte: 'North Platte', republican: 'the Republican', fortrob: 'Fort Robinson', kimball: 'Kimball County', sidney: 'Sidney', alliance: 'Alliance',
+Object.assign(K.PLACE, { loesscanyons: 'the Loess Canyons', rainwater: 'the Rainwater Basin', saltmarsh: 'the salt flats', agate: 'Agate', northplatte: 'North Platte', republican: 'the Republican', fortrob: 'Fort Robinson', kimball: 'Kimball County', sidney: 'Sidney', alliance: 'Alliance',
   hudsonmeng: 'Hudson-Meng', blackbird: 'Blackbird Hill', winnebago: 'Winnebago', santee: 'Santee', genoa: 'Genoa', neligh: 'Neligh', bigblue: 'the Big Blue', walthill: 'Walthill', macy: 'Macy' });
 const pick = (a, r) => a[Math.floor(r() * a.length)];
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
 /* ---------- the land, west to east ---------- */
-const REGIONS = [
+const REGIONS = [      // west to east, more or less the way you'd drive it; each Survey's road takes about nine of the twelve (see route)
   { name: 'the planted forest', wander: 'forest', places: ['halsey'], biome: 'forest' },
-  { name: 'the Sandhills', wander: 'sandhills', places: ['sandhills', 'thedford', 'dismal'], biome: 'dunes', near: ['hudsonmeng', 'fortrob', 'agate', 'alliance'], nations: ['Lakota'] },
+  { name: 'the badlands', wander: 'shortgrass', places: ['toadstool', 'scottsbluff'], biome: 'dunes', near: ['hudsonmeng', 'agate', 'kimball', 'sidney'], nations: ['Lakota'] },
+  { name: 'the Pine Ridge', wander: 'pineridge', places: ['fortrob'], biome: 'forest', near: ['hudsonmeng', 'agate', 'toadstool'], nations: ['Lakota', 'Northern Cheyenne'] },
+  { name: 'the Niobrara', wander: 'niobrara', places: ['niobrara', 'oneill', 'ashfall'], biome: 'river', near: ['neligh', 'santee'], nations: ['Lakota', 'Ponca'] },
+  { name: 'the Sandhills', wander: 'sandhills', places: ['sandhills', 'thedford', 'dismal'], biome: 'dunes', near: ['fortrob', 'agate', 'alliance'], nations: ['Lakota'] },
   { name: 'the Loup valleys', wander: 'loup', places: ['loup', 'brokenbow'], biome: 'river', near: ['genoa'], nations: ['Pawnee'] },
+  { name: 'the Loess Canyons', wander: 'loess', places: ['loesscanyons'], biome: 'dunes', near: ['northplatte', 'republican'], nations: ['Pawnee'] },
   { name: 'the Platte', wander: 'platte', places: ['platte', 'kingsley', 'lexington'], biome: 'river', near: ['republican', 'northplatte'], nations: ['Pawnee'] },
+  { name: 'the Rainwater Basin', wander: 'rainwater', places: ['rainwater'], biome: 'fields', near: ['bigblue', 'republican'], nations: ['Pawnee'] },
   { name: 'the farm country', wander: 'pivots', places: ['columbus', 'mainstreet', 'archway'], biome: 'fields', near: ['genoa', 'bigblue'], nations: ['Pawnee', 'Otoe-Missouria'] },
+  { name: 'the salt marshes', wander: 'saline', places: ['saltmarsh', 'capitol'], biome: 'fields', near: ['bigblue', 'nebraskacity'], nations: ['Otoe-Missouria'] },
   { name: 'toward the river', wander: 'bluffs', places: ['capitol', 'nebraskacity', 'omaha', 'ponca'], biome: 'town', near: ['macy', 'walthill', 'winnebago', 'santee', 'blackbird', 'neligh', 'niobrara'], nations: ['Omaha', 'Ho-Chunk', 'Ponca', 'Santee Dakota'] },
 ];
 const STOPS = 12, LVL = +(root.HALSEY_LVL || .72);   // how fast thresholds climb per stop
-const regionAt = i => REGIONS[Math.min(REGIONS.length - 1, Math.floor(i / STOPS * REGIONS.length))];
+/* the road is different every Survey: out from Halsey, always through the Sandhills, always ending at the river, and six of the
+   other nine between them. Nine landscapes over twelve stops, so the river and two others last two stops each. */
+const FIXED = ['forest', 'sandhills', 'bluffs'];
+function route(r) {
+  const rest = REGIONS.map((g, k) => k).filter(k => !FIXED.includes(REGIONS[k].wander));
+  while (rest.length > 6) rest.splice(Math.floor(r() * rest.length), 1);
+  const way = REGIONS.map((g, k) => k).filter(k => FIXED.includes(REGIONS[k].wander) || rest.includes(k)), twice = new Set([way.length - 1]);
+  while (twice.size < STOPS - way.length) twice.add(1 + Math.floor(r() * (way.length - 2)));
+  return way.flatMap((k, j) => twice.has(j) ? [k, k] : [k]);
+}
+const regionAt = (G, i) => REGIONS[G.walk.route[Math.min(STOPS - 1, i)]];
 const IMG = { halsey: 'halsey-rows', sandhills: 'sandhills-windmill', thedford: 'thedford', dismal: 'dismal', loup: 'loup-fog', brokenbow: 'broken-bow', platte: 'platte-cranes', kingsley: 'kingsley',
   lexington: 'lexington', columbus: 'columbus', mainstreet: 'mainstreet', archway: 'archway', capitol: 'capitol', nebraskacity: 'nebraskacity', omaha: 'omaha', ponca: 'ponca', bridge: 'bridge',
-  courthouse: 'courthouse', niobrara: 'niobrara', scottsbluff: 'scottsbluff', toadstool: 'toadstool', oneill: 'oneill', ashfall: 'ashfall', techhigh: 'techhigh' };
+  courthouse: 'courthouse', niobrara: 'niobrara', scottsbluff: 'scottsbluff', toadstool: 'toadstool', oneill: 'oneill', ashfall: 'ashfall', techhigh: 'techhigh', fortrob: 'pineridge', loesscanyons: 'loess-canyons', rainwater: 'rainwater', saltmarsh: 'salt-marsh' };
 const PLACE_PHRASE = { /* how a teller says where it happened */ halsey: 'in the rows at Halsey', sandhills: 'out in the Sandhills', thedford: 'outside Thedford', dismal: 'down on the Dismal', loup: 'on the North Loup', brokenbow: 'in Broken Bow',
   platte: 'on the Platte', kingsley: 'at Kingsley Dam', lexington: 'in Lexington', columbus: 'in Columbus', mainstreet: 'on Main Street', archway: 'under the Archway', capitol: 'in Lincoln',
-  nebraskacity: 'in Nebraska City', omaha: 'in Omaha', ponca: 'up at Ponca', bridge: 'at the river' };
+  nebraskacity: 'in Nebraska City', omaha: 'in Omaha', ponca: 'up at Ponca', bridge: 'at the river', fortrob: 'up at Fort Robinson', toadstool: 'out at Toadstool', scottsbluff: 'under Scotts Bluff', niobrara: 'on the Niobrara', oneill: 'in O’Neill', ashfall: 'up by Ashfall',
+  loesscanyons: 'down in the Loess Canyons', rainwater: 'in the Rainwater Basin', saltmarsh: 'out on the salt flats' };
 
 /* ---------- people ---------- */
 const FIRST = ['Ada', 'Abuk', 'Agnes', 'Alma', 'Amos', 'Anh', 'Arlo', 'Bao', 'Beatriz', 'Bettina', 'Bo', 'Cal', 'Calla', 'Dalia', 'Deshawn', 'Dorothy', 'Duc', 'Edda', 'Eli', 'Elena', 'Emmett', 'Esperanza',
@@ -218,7 +235,7 @@ function becoming(me) {
 function newRun(seed, past = []) {
   const G = K.newRun(seed), r = G.r;
   G.map = null; G.at = null; G.visited = [];
-  G.walk = { i: 0, N: STOPS, nodes: {}, names: new Set(), faces: new Set(), past: past.slice(), met: [] };
+  G.walk = { i: 0, N: STOPS, nodes: {}, names: new Set(), faces: new Set(), past: past.slice(), met: [], route: route(r) };
   G.me = collector(r); G.walk.names.add(G.me.name);
   /* your own stories from home: small talk and eight things from Halsey and the Sandhills */
   const home = [];
@@ -237,7 +254,7 @@ const SEEN = {
 function forks(G, force) {      // force: a list of kinds (dev mode), replacing whatever the road had
   const W = G.walk, r = G.r, i = W.i;
   if (!force && W.forks && W.forks.i === i) return W.forks.list;
-  const region = regionAt(i);
+  const region = regionAt(G, i);
   let kinds;
   if (force) kinds = force;
   else if (i >= W.N - 1) kinds = ['bridge'];
@@ -296,5 +313,5 @@ function memorial(G) {
     event: c.event, cost: c.cost, w: c.w, v: c.v, art: c.art, people: [], rarity: c.rarity || 'uncommon', drift: c.drift || [] }));
   return { name: G.me.name, ending: G.ending || null, line: G.me.said.length ? `They used to say: ${G.me.said[G.me.said.length - 1].replace(/^\w+ says /, '')}` : null, cards: kept };
 }
-root.HGEN = { REGIONS, STOPS, ERAS, THEMES, BECOMING, regionAt, newRun, forks, go, afterSitting, heardOf, becoming, memorial, story };
+root.HGEN = { REGIONS, STOPS, ERAS, THEMES, BECOMING, route, regionAt, newRun, forks, go, afterSitting, heardOf, becoming, memorial, story };
 })(typeof window !== 'undefined' ? window : globalThis);

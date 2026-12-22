@@ -307,7 +307,29 @@ def hurt(t):
             "armL": (e(-40), e(-26), 0), "armR": (e(-34), e(24), 0), "foreL": (e(-84), 0, 0), "foreR": (e(-92), 0, 0)}
 def brace(t):           # leaning into weather, an arm up
     p = t * TAU; o = walk(t, .7, .8, 24, .4, .014); o["armR"] = (-88 + 4 * S(p), -10, 0); o["foreR"] = (-78, 0, 40); o["head"] = (8, 0, 6 * S(p)); return o
-CLIPS = [("walk", 28, walk, 2), ("hurry", 20, hurry, 1), ("idle", 120, idle, 5), ("talk", 96, talk, 3), ("listen", 120, listen, 5), ("sit", 120, sit, 5), ("wave", 60, wave, 2), ("crouch", 96, crouch, 4), ("look", 110, look, 4), ("hurt", 26, hurt, 2), ("brace", 34, brace, 2)]
+# the sitting across from you: every one of these has a chair version, because half of them are on a crate
+def up(x): return max(0, x)
+ARMS = lambda o: {k: v for k, v in o.items() if k[:3] in ("arm", "for", "han")}
+def folded(o, b=0): o.update({"armL": (-34 + b, 6, 0), "armR": (-30 + b, -6, 0), "foreL": (-82, 0, -66), "foreR": (-92, 0, 62), "handL": (0, 0, -10), "handR": (0, 0, 14)}); return o
+def cross(t):           # arms folded, weight on one leg: not convinced
+    p = t * TAU; o = folded(idle(t), S(p * 2)); o["spine"] = (-3, 0, 0); o["chest"] = (-4 + .8 * S(p * 2), 0, 3 * S(p)); o["head"] = (2, 7, 4 * S(p)); return o
+def sit_cross(t):
+    p = t * TAU; o = folded(sit(t), S(p * 2)); o["spine"] = (-1, 0, 0); o["chest"] = (0, 0, 2 * S(p)); o["head"] = (4, 7, 4 * S(p)); return o
+def sit_talk(t):
+    p = t * TAU; o = sit(t); k = talk(t); o.update(ARMS(k)); o["armR"] = (k["armR"][0] - 16, k["armR"][1], 0); o["armL"] = (-34, 4, 0); o["foreL"] = (-50 - 12 * up(S(p * 2 + 2)), 0, -16); o["head"] = (k["head"][0] - 4, k["head"][1], k["head"][2]); return o
+def sit_listen(t):      # elbows on knees, chin toward you
+    p = t * TAU; b = S(p * 2); o = sit(t); o["spine"] = (18 + b, 0, 0); o["chest"] = (12, 0, 0); o["neck"] = (-8, 0, 0); o["head"] = (-12 + 3 * up(S(p * 3)) ** 3, 7, -3); o["armL"] = (-40, 2, 0); o["armR"] = (-40, -2, 0); o["foreL"] = (-62, 0, -34); o["foreR"] = (-62, 0, 34); return o
+def laughing(o, t):
+    k = S(min(1, t * 1.02) * math.pi) ** .6; w = S(t * TAU * 7) * k; h = o.get("head", (0, 0, 0)); c = o.get("chest", (0, 0, 0)); o["head"] = (h[0] - 20 * k + 3 * w, h[1], h[2] + 4 * w); o["chest"] = (c[0] - 7 * k + 3 * w, c[1], c[2]); o["armR"] = lp(o["armR"], (-26, -18, 0), k); o["foreR"] = lp(o["foreR"], (-104, 0, 52), k); return o
+def lp(a, b, k): return tuple(lerp(x, y, k) for x, y in zip(a, b))
+def laugh(t): return laughing(idle(t), t)
+def sit_laugh(t): return laughing(sit(t), t)
+def giving(o, t):       # something small held out to you, and a nod after
+    k = up(min(1, t * 3.2, (1 - t) * 4)); k = k * k * (3 - 2 * k); o["armR"] = lp(o["armR"], (-58, 4, 0), k); o["foreR"] = lp(o["foreR"], (-34, 0, 14), k); o["handR"] = (8 * k, 0, 70 * k); c = o["chest"]; o["chest"] = (c[0] + 9 * k, c[1], c[2] + 7 * k); h = o["head"]; o["head"] = (h[0] + 10 * up(S(t * TAU * 2 - 1.2)) * k, h[1], h[2] * (1 - k)); return o
+def give(t): return giving(idle(t), t)
+def sit_give(t): return giving(sit(t), t)
+CLIPS = [("walk", 28, walk, 2), ("hurry", 20, hurry, 1), ("idle", 120, idle, 5), ("talk", 96, talk, 3), ("listen", 120, listen, 5), ("sit", 120, sit, 5), ("wave", 60, wave, 2), ("crouch", 96, crouch, 4), ("look", 110, look, 4), ("hurt", 26, hurt, 2), ("brace", 34, brace, 2),
+         ("cross", 120, cross, 5), ("sit-cross", 120, sit_cross, 5), ("sit-talk", 96, sit_talk, 3), ("sit-listen", 120, sit_listen, 5), ("laugh", 52, laugh, 2), ("sit-laugh", 52, sit_laugh, 2), ("give", 60, give, 2), ("sit-give", 60, sit_give, 2)]
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 24

@@ -24,14 +24,14 @@ Between sittings you walk a real Nebraska landscape, in portrait, for two to fou
 
 ## Balance
 
-`WANDER=cautious|balanced|greedy node tools/playtest/walk-bot.js`, 400 to 500 runs each:
+`WANDER=cautious|balanced|greedy node tools/playtest/walk-bot.js`, 800 runs each, with the generated road:
 
 | Play | Struck from the record | Notes |
 |---|---|---|
-| No Wander | 19% | The game before the Wander |
-| Cautious | ~22% | Few cards (0.4 a Wander), so a weaker deck |
-| Balanced | ~30–33% | About a third of runs end early |
-| Greedy | ~92% | Staying out after dark kills |
+| No Wander | ~23% | The game without the Wander |
+| Cautious | ~20% | Few cards (0.4 a Wander), so a weaker deck |
+| Balanced | ~26% | About a quarter of runs end early |
+| Greedy | ~83% | Staying out after dark kills |
 
 ## The biomes
 
@@ -45,11 +45,20 @@ Nebraska's four ecoregions (tallgrass, mixed-grass, Sandhills, shortgrass), and 
 | The Platte | yes | 80% of the world's sandhill cranes; the braided river |
 | The farm country | yes | Center pivots; Minuteman launch facilities |
 | The Missouri bluffs | yes | 350-year-old bur oaks; eastern deciduous forest at its western edge |
-| Pine Ridge, shortgrass and badlands, Niobrara, Rainwater Basin, Loess Canyons, the salt marshes at Lincoln | not yet | One sourced find each so far; built in Blender, ready to export when routes branch north and south |
+| The badlands | yes | Toadstool's trackways; the locked mammoths; prairie dog towns |
+| The Pine Ridge | yes | Bighorn sheep brought back; the Belmont tunnel; the pines and the fires |
+| The Niobrara valley | yes | Spring-fed waterfalls; where eastern and western trees meet; otters |
+| The Loess Canyons | yes | Wind-laid silt; neighbors burning back redcedar together; the burying beetle |
+| The Rainwater Basin | yes | Playas on the flyway; the wartime airfields |
+| The salt marshes at Lincoln | yes | Saline wetlands and what lives only there |
+
+## The road
+
+Each Survey draws its own road (`route` in `gen.js`): it always starts in the planted forest, always goes through the Sandhills, and always ends at the river. Six of the other nine landscapes lie between, in the order you'd come to them. That's nine landscapes over twelve stops, so the river and two others last two stops. Each landscape has its own places, nearby histories and nations.
 
 ## The people
 
-Everyone you meet is a 3D figure built from one kit: one skeleton, 49 parts (hair, hats, coats, aprons, boots, things to carry) and 11 movements. The kit is one 1.3 MB file, however many people there are.
+Everyone you meet is a 3D figure built from one kit: one skeleton, 49 parts (hair, hats, coats, aprons, boots, things to carry) and 19 movements. The kit is one 1.4 MB file, however many people there are.
 
 - **The face is your drawing.** The ink is lifted off the paper and laid on the 3D head, lined up at the eyes, chin and sides.
 - **The body follows the drawing.** `LOOKS` in `prototypes/sitting/people.js` says, for each drawing, what they wear, how they're built and how they stand. Skin, build, stoop and pace vary a little with each generated person.
@@ -61,7 +70,7 @@ Everyone you meet is a 3D figure built from one kit: one skeleton, 49 parts (hai
 
 ## The animals
 
-Crane, meadowlark, bison, coyote, jackrabbit, pronghorn and box turtle, each only in the biomes where it belongs (`RANGE` in `animals.js`). They graze, look up, and run or fly if you come too close. Seeing one adds a Field Guide page with a sourced fact. They cost no daylight and change no odds.
+Crane, meadowlark, bison, coyote, jackrabbit, pronghorn, box turtle, bighorn sheep, prairie dog, burrowing owl and snow goose, each only in the biomes where it belongs (`RANGE` in `animals.js`). They graze, look up, and run or fly if you come too close. Seeing one adds a Field Guide page with a sourced fact. They cost no daylight and change no odds.
 
 ## The land
 
@@ -72,6 +81,21 @@ Crane, meadowlark, bison, coyote, jackrabbit, pronghorn and box turtle, each onl
 
 `land.js` draws all of this. The models come from `tools/blender/halsey_flora.py`.
 
+**The six newer ones** add banded clay and caprock (badlands), burned snags (Pine Ridge), a waterfall that moves (Niobrara), a hillside just burned (Loess Canyons), a shallow lake (Rainwater Basin) and a cracked salt pan (salt marshes). Bare ground is painted into the terrain's vertex color: wherever blue is lower than red, the game grows nothing.
+
+## Sitting with someone
+
+The Wander doesn't end when you sit down. Its canvas moves into the frame above your cards: the same person, in the same place, seen over your shoulder.
+
+- **What they'll do today shows in how they sit.** Doubt folds their arms, until you give them what they wanted. Asking leans them in. Quiet looks away. When they tell one of theirs, they talk with their hands.
+- **They answer the size of a telling.** A weak one and they look off; a fair one gets a nod; a strong one leans them in; a very strong one makes them start, then laugh.
+- **They warm up.** They begin turned a little away and come round to you as cred nears the threshold. The camera comes closer.
+- **A day passes** over the two of you: gold, night, morning.
+- **Won:** they hand you something when you trade. **Lost:** they turn away.
+- **The photograph is on the back.** Tap the place name to turn the picture over. If the 3D can't load, the sitting uses the photograph.
+
+`sit`, `told`, `intent`, `pass`, `end` and `hand` in `wander.js` do this; the stage code is near the top of the script in `sitting.html`. The postures are clips in `halsey_people.py`, each with a seated version.
+
 ## The picture
 
 - Shadows, a pen line around shapes, grass that bends in the wind and around your legs, water, smoke and falling weather.
@@ -81,7 +105,7 @@ Crane, meadowlark, bison, coyote, jackrabbit, pronghorn and box turtle, each onl
 
 ## Transitions
 
-- **Into a sitting:** the camera holds on the teller's face, then the five inks slide out of register and the land drains to paper before the sitting opens.
+- **Into a sitting:** the camera holds on the teller's face, then the five inks slide out of register, and come back together with the two of you in the frame above your cards.
 - **Into the crane count:** the print peels up off the press, and the count is underneath.
 - **Back to the land:** the print settles back down.
 - **Between Wanders:** the next place prints in from paper.
@@ -94,7 +118,7 @@ Crane, meadowlark, bison, coyote, jackrabbit, pronghorn and box turtle, each onl
 
 Menu → **Dev mode** (on a computer, the footer button), or add `#dev` to the address. It's remembered on that device. A pink **DEV** tab on the right edge opens the panel:
 
-- **Go to a stop** (1–12), **Wander in** any of the six built biomes, or **go straight to** a sitting, holdout, road event, arch, courthouse or the bridge.
+- **Go to a stop** (1–12), **Wander in** any of the twelve biomes, or **go straight to** a sitting, holdout, road event, arch, courthouse or the bridge.
 - **Camera and walking:** behind / high / overhead, 1×, 3× or 8× speed, walk anywhere (through water and up cliffs), show all markers, and see the land without the print shader.
 - **Jump to** the person, a find, the landmark, the shelter, a hazard, the cranes or an exit.
 - **Weather and light:** full daylight, make it dark, bring a storm, clear the sky.

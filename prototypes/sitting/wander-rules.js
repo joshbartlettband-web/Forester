@@ -44,7 +44,7 @@ function start(G, biomeId, node, slots) {
   const r = G.r, cfg = BIOMES.biomes[biomeId];
   slots = slots || defaultSlots();
   const finds = [...cfg.finds].sort(() => r() - .5), hazards = [...cfg.hazards].sort(() => r() - .5);
-  G.walk.regionPlace = (node && node.place && node.place !== 'courthouse' && node.place !== 'bridge') ? node.place : (H.regionAt(G.walk.i).places[0]);
+  G.walk.regionPlace = (node && node.place && node.place !== 'courthouse' && node.place !== 'bridge') ? node.place : (H.regionAt(G, G.walk.i).places[0]);
   const W = { biome: biomeId, cfg, node, day: DAY, night: false, done: new Set(), log: [], sheltered: false, gotStorm: false, hurt: 0, gained: [] };
   // fill the slots: each find slot gets one of the biome's finds (a pinned id wins)
   W.slots = slots.map((s, i) => {

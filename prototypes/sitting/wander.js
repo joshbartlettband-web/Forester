@@ -157,8 +157,8 @@ async function mount(cv, opt) {
   const P0x = P.x, P0z = P.z; populate().catch(e => console.warn('animals', e));
 
   /* ---------- the hour ---------- */
-  let level = 0, target = null, yaw = 0, paused = false, onArrive = null, dayFrac = 1, stormP = 0, night = false, focus = null; const near = new Set();
-  function resize() { const r = cv.getBoundingClientRect(), dpr = Math.min(LEVELS[level].dpr, root.devicePixelRatio || 1); if (!r.width) return; renderer.setPixelRatio(dpr); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.fov = camera.aspect < .8 ? 58 : 46; camera.updateProjectionMatrix(); press.resize(Math.round(r.width * dpr), Math.round(r.height * dpr), dpr); }
+  let sit = null, level = 0, target = null, yaw = 0, paused = false, onArrive = null, dayFrac = 1, stormP = 0, night = false, focus = null; const near = new Set();
+  function resize() { const r = cv.getBoundingClientRect(), dpr = Math.min(LEVELS[level].dpr, root.devicePixelRatio || 1); if (!r.width) return; renderer.setPixelRatio(dpr); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; if (sit) sit.tight = r.height < 200; camera.fov = sit ? (sit.tight ? 19 : 32) : camera.aspect < .8 ? 58 : 46; if (sit) sit.cut = true; camera.updateProjectionMatrix(); press.resize(Math.round(r.width * dpr), Math.round(r.height * dpr), dpr); }
   function setHour() { const { k, sky } = press.hour(dayFrac, night, stormP); scene.background = sky; scene.fog.color = sky.clone(); scene.fog.far = (night ? 95 : 230) - stormP * (stormKind === 'fog' || stormKind === 'blizzard' ? 165 : 80); scene.fog.near = Math.max(4, 26 - stormP * 18);
     amb.intensity = night ? .30 : .50 - k * .06 + stormP * .02; sun.intensity = night ? .34 : .80 - stormP * .42; lamp.intensity = night ? 1.5 : 0; const el = night ? .8 : lerp(.72, .27, clamp(1 - dayFrac, 0, 1)); SUN.set(-Math.cos(el) * .86, Math.sin(el), Math.cos(el) * .5).normalize();
     const u = grass.material.uniforms; u.uFog.value.copy(sky); u.uFar.value.set(scene.fog.near, scene.fog.far); u.uL.value.set(amb.intensity, sun.intensity * 1.1); U.wind.value = .7 + stormP * 1.5; U.shade.value = night ? 0 : 1 - stormP;
@@ -193,14 +193,40 @@ async function mount(cv, opt) {
       if (!dev.noclip && flora.blocked(nx, nz, P.x, P.z)) { why = 'trees'; continue; }
       P.set(nx, ny, nz); if (!down) yaw += near2(Math.atan2(-dx, -dz) - yaw) * Math.min(1, step * 2.0); myHead += clamp(near2(Math.atan2(dx, dz) - myHead), -9 * step, 9 * step); moved = true; break; }
     if (!moved) { target = null; opt.onBlocked && opt.onBlocked(why === 'water' ? 'The water’s too deep here.' : why === 'trees' ? 'No way through the trees here.' : why === 'edge' ? 'That’s as far as this place goes.' : 'Too steep to climb here.'); } }
+  /* ---------- sitting across from somebody: the same person, on the same ground, for as long as the cards take ----------
+     sit: { o the teller, seat are they on a crate, warm 0..1 toward the threshold, kind what they'll do today, met have you answered it, re a reaction } */
+  const ease = k => k * k * (3 - 2 * k), hump = (k, a = .2, b = .7) => ease(clamp(k / a, 0, 1)) * (1 - ease(clamp((k - b) / (1 - b), 0, 1)));
+  function across(o, step) {
+    const z = sit, f = o.f, S_ = n => z.seat ? `sit-${n}` : n, to = Math.atan2(P.x - o.x, P.z - o.z); z.soft += (z.warm - z.soft) * Math.min(1, step * 1.2); z.told = Math.max(0, z.told - step);
+    /* the body: turned a little away until you've earned it */
+    const off = z.end === 'lost' ? (z.seat ? .8 : 2.5) : z.end === 'won' ? 0 : (1 - z.soft) * .42 * z.side; o.head += clamp(near2(to + off - o.head), -2.2 * step, 2.2 * step); f.group.rotation.y = o.head;
+    const wary = z.kind === 'doubt' && !z.met, base = z.end ? (z.seat ? 'sit' : 'idle') : z.told > 0 ? S_('talk') : wary ? S_('cross') : z.soft > .42 || z.kind === 'ask' ? S_('listen') : z.seat ? 'sit' : 'idle';
+    if (!z.busy) f.play(base, { fade: .45 });
+    let yaw = clamp(near2(to - o.head) * 57.3, -75, 75), pitch = 0, lean = z.soft * 7 - 2;
+    if (z.kind === 'quiet' && !z.end) { yaw += 26 * z.side; pitch += 15; } if (wary) lean -= 3; if (z.end === 'lost') { yaw *= z.seat ? .1 : 0; pitch += 12; }
+    if (z.re) { const q = z.re; q.t += step; const k = q.t / q.d; if (k >= 1) z.re = null; else if (k > 0) {
+      if (q.k === 'nod') pitch += 13 * Math.max(0, Math.sin(k * Math.PI * 4)) * (1 - k * .5); if (q.k === 'shake') yaw += 15 * Math.sin(k * Math.PI * 5) * (1 - k);
+      if (q.k === 'away') { yaw += 46 * z.side * hump(k); pitch += 7 * hump(k); lean -= 5 * hump(k); } if (q.k === 'lean') { lean += 13 * hump(k, .25, .6); pitch += 9 * Math.max(0, Math.sin(k * Math.PI * 3)) * k; }
+      if (q.k === 'start') { const a = hump(k, .08, .22), b = hump(clamp((k - .2) / .8, 0, 1), .3, .6); pitch -= 14 * a; lean += 15 * b - 11 * a; } } }
+    o.look += (yaw - o.look) * Math.min(1, step * 6); z.lean += (lean - z.lean) * Math.min(1, step * 7); z.pitch += (pitch - z.pitch) * Math.min(1, step * 12); f.pose(f.stoop + z.lean, o.look, z.pitch - (z.seat ? 4 : 0)); f.update(step); }
+  /* the camera: over your shoulder, a little closer as they warm to you */
+  function shot(t) { const z = sit, o = z.o, H = o.f.height, y = hAt(o.x, o.z), h = Math.tan(camera.fov * Math.PI / 360), wide = h * camera.aspect, D = 2.62 - .32 * z.soft - (z.telling > 0 ? .10 : 0), side = z.tight ? 1.15 : .98, low = z.seat ? .47 : 0, br = RM ? 0 : Math.sin(t * .5) * .03;
+    wantAt.set(o.x + z.ux * D + z.px * (side + br), y + H * .87 - low + br * .4, o.z + z.uz * D + z.pz * (side + br));
+    /* where they sit in the frame: left of the middle, and below the captions in a short one */
+    const far = Math.hypot(D, side), aim = far * wide * (z.tight ? -.38 : camera.aspect > 2 ? -.10 : -.02), up_ = y + H * .925 - low - far * h * (z.tight ? .04 : .34); wantTo.set(o.x + z.px * aim * .95 + z.ux * aim * .3, up_, o.z + z.pz * aim * .95 + z.uz * aim * .3); }
+  /* the light goes over while a day passes */
+  function hourPass(step) { const z = sit; z.gust = Math.max(0, z.gust - step * .8); U.wind.value = .7 + z.gust * 2.6; if (!z.day) return; const q = z.day; q.t += step / 1.7; const k = Math.min(1, q.t);
+    if (k >= 1) { dayFrac = q.f; night = q.n; z.day = null; } else if (k < .38) { dayFrac = q.n ? 0 : q.f * (1 - k / .38); night = q.n; } else if (k < .66) { night = !q.n; dayFrac = q.n ? .8 : 0; } else { night = q.n; dayFrac = q.n ? 0 : q.f * ease((k - .66) / .34); }
+    setHour(); }
   function tick(now) {
     if (!alive) return; requestAnimationFrame(tick);
-    const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; acc += dt; if (acc < 1 / 31) return; const step = acc; acc = 0; const t = now / 1000; U.t.value = t % 1000;
+    const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; acc += dt; if (acc < (sit ? (sit.quiet ? .16 : 1 / 25) : 1 / 31)) return; const step = acc; acc = 0; const t = now / 1000; U.t.value = t % 1000;
     /* keeping up? */
-    frames++; if (frames > 20 && raw < .5 && !opt.steady && !document.hidden) { slow = lerp(slow, step, .06); if (slow > .055 && level < LEVELS.length - 1) { setLevel(level + 1); slow = 0; frames = 0; } }
+    frames++; if (frames > 20 && raw < .5 && !opt.steady && !document.hidden) { slow = lerp(slow, step, .06); if (slow > (sit ? .075 : .055) && !(sit && sit.quiet) && level < LEVELS.length - 1) { setLevel(level + 1); slow = 0; frames = 0; } }
     if (target && !paused) step1(step); else if (!closing) pace = Math.max(0, pace - 16 * step);
     /* someone to talk to: come up close, and stop where you'd stop */
-    if (focus && focus.who) { const w = focus.who, dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz); myHead += clamp(near2(Math.atan2(dx, dz) - myHead), -8 * step, 8 * step); if (d > 1.75) { closing = 1; const l = Math.min(d - 1.7, 3.2 * step); P.x += dx / d * l; P.z += dz / d * l; P.y = hAt(P.x, P.z); pace = 3.2; } else { closing = 0; pace = 0; } } else closing = 0;
+    if (sit) hourPass(step);
+    else if (focus && focus.who) { const w = focus.who, dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz); myHead += clamp(near2(Math.atan2(dx, dz) - myHead), -8 * step, 8 * step); if (d > 1.75) { closing = 1; const l = Math.min(d - 1.7, 3.2 * step); P.x += dx / d * l; P.z += dz / d * l; P.y = hAt(P.x, P.z); pace = 3.2; } else { closing = 0; pace = 0; } } else closing = 0;
     // proximity: walking up to something asks what you'll do
     if (!paused) for (const s of slots) {
       if (s.kind === 'spawn' || (s.kind === 'exit' && s.slot >= exitsShown) || (opt.isDone && opt.isDone(s.key))) continue;
@@ -209,26 +235,28 @@ async function mount(cv, opt) {
       if (d > s.radius + 4) near.delete(s.key); }
     /* you */
     still = pace > .2 ? 0 : still + step; const c = me.clip, crouch = focus && focus.kind === 'find';
-    if (!hurting) { if (pace > .2) me.play(stormP > .55 || (night && stormP > .2) ? 'brace' : pace > 2.9 ? 'hurry' : 'walk', { fade: .18, speed: stormP > .55 ? pace / 2.6 : pace > 2.9 ? pace / 3.3 : Math.max(.6, pace / 1.7) }); else if (crouch) me.play('crouch', { fade: .35 }); else if (focus && focus.who) me.play('listen', { fade: .3 }); else if (still > 9 && still % 16 > 9) me.play('look', { fade: .5 }); else if (c !== 'idle') me.play('idle', { fade: .22 }); }
+    if (sit) { if (sit.telling > 0) { sit.telling -= step; me.play(sit.seat ? 'sit-talk' : 'talk', { fade: .25 }); } else me.play(sit.seat ? 'sit-listen' : 'listen', { fade: .4 }); }
+    else if (!hurting) { if (pace > .2) me.play(stormP > .55 || (night && stormP > .2) ? 'brace' : pace > 2.9 ? 'hurry' : 'walk', { fade: .18, speed: stormP > .55 ? pace / 2.6 : pace > 2.9 ? pace / 3.3 : Math.max(.6, pace / 1.7) }); else if (crouch) me.play('crouch', { fade: .35 }); else if (focus && focus.who) me.play('listen', { fade: .3 }); else if (still > 9 && still % 16 > 9) me.play('look', { fade: .5 }); else if (c !== 'idle') me.play('idle', { fade: .22 }); }
     me.group.position.set(P.x, P.y, P.z); me.group.rotation.y = myHead; me.pose(me.stoop + stoopBy, 0, crouch ? 10 : 0); me.update(step);
     /* them */
-    for (const o of folk) { const d = Math.hypot(P.x - o.x, P.z - o.z); o.f.group.visible = d < 120 && !o.gone; if (!o.f.group.visible) continue; const to = Math.atan2(P.x - o.x, P.z - o.z), talking = focus && focus.who === o;
+    for (const o of folk) { if (sit && o === sit.o) { across(o, step); continue; } const d = Math.hypot(P.x - o.x, P.z - o.z); o.f.group.visible = d < 120 && !o.gone; if (!o.f.group.visible) continue; const to = Math.atan2(P.x - o.x, P.z - o.z), talking = focus && focus.who === o;
       if (d < 20 && !o.waved && o.how !== 'sit') { o.waved = true; o.f.once('wave'); } if (d < 13 || talking) o.head += clamp(near2(to - o.head), -2.4 * step, 2.4 * step) * (o.how === 'sit' ? .5 : 1); o.f.group.rotation.y = o.head;
       const want = d < 26 ? clamp(near2(to - o.head) * 57.3, -75, 75) : 0; o.look += (want - o.look) * Math.min(1, step * 4); if (talking && d < 3 && o.how !== 'sit') o.f.play('talk', { fade: .3 }); else if (!talking && o.f.clip === 'talk') o.f.play(o.how, { fade: .4 }); o.f.pose(o.f.stoop, o.look, talking && o.how === 'sit' ? -14 : 0); if (d < 60) o.f.update(step); }
     for (const b of beasts) { const d = Math.hypot(P.x - b.x, P.z - b.z); if (!b.gone) b.f.group.visible = d < 125; b.update(step, P); if (!b.seen && d < 27 && !paused) { v3.set(b.x, hAt(b.x, b.z) + .5, b.z).project(camera); if (v3.z < 1 && Math.abs(v3.x) < .9 && Math.abs(v3.y) < .95) { beasts.forEach(q => { if (q.f.kind === b.f.kind) q.seen = true; }); opt.onSee && opt.onSee(b.f.kind, b.f.label); } } if (b.spooked) { b.spooked = false; for (const q of beasts) if (q !== b && q.f.kind === b.f.kind && Math.hypot(q.x - b.x, q.z - b.z) < 16) setTimeout(() => alive && q.startle(P), 80 + R() * 500); } }
     // camera: at your shoulder, looking where you're headed (portrait: the horizon sits high); closer when someone's talking
     const bx = Math.sin(yaw), bz = Math.cos(yaw);
-    if (focus && focus.who) { const w = focus.who, dx = P.x - w.x, dz = P.z - w.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, seat = w.how === 'sit' ? .46 : 0, H = w.f.height, y = hAt(w.x, w.z), k = opt.wide || camera.aspect > .8 ? .8 : 1; wantAt.set(w.x + ux * 2.55 * k - uz * .78, y + H * .93 - seat * .8, w.z + uz * 2.55 * k + ux * .78); wantTo.set(w.x, y + H * .60 - seat, w.z); }
+    if (sit) shot(t);
+    else if (focus && focus.who) { const w = focus.who, dx = P.x - w.x, dz = P.z - w.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, seat = w.how === 'sit' ? .46 : 0, H = w.f.height, y = hAt(w.x, w.z), k = opt.wide || camera.aspect > .8 ? .8 : 1; wantAt.set(w.x + ux * 2.55 * k - uz * .78, y + H * .93 - seat * .8, w.z + uz * 2.55 * k + ux * .78); wantTo.set(w.x, y + H * .60 - seat, w.z); }
     else if (focus) { wantAt.set(P.x + bx * 3.6 + bz * 1.1, P.y + 2.0, P.z + bz * 3.6 - bx * 1.1); wantTo.set(P.x - bx * .8, P.y + .25, P.z - bz * .8); }
     else { wantAt.set(P.x + bx * 5.9 + bz * .55, P.y + 2.95, P.z + bz * 5.9 - bx * .55); wantTo.set(P.x - bx * 9, P.y + .75, P.z - bz * 9); }
-    wantAt.y = Math.max(wantAt.y, hAt(wantAt.x, wantAt.z) + (focus ? .8 : 1.5)); const ck = camSet && !RM ? 1 - Math.exp(-step * (focus ? 4.2 : 7)) : 1; camAt.lerp(wantAt, ck); camTo.lerp(wantTo, ck); camSet = true;
+    wantAt.y = Math.max(wantAt.y, hAt(wantAt.x, wantAt.z) + (sit ? .55 : focus ? .8 : 1.5)); if (sit && sit.cut) { camSet = false; sit.cut = false; } const ck = camSet && !RM ? 1 - Math.exp(-step * (sit ? 2.4 : focus ? 4.2 : 7)) : 1; camAt.lerp(wantAt, ck); camTo.lerp(wantTo, ck); camSet = true;
     if (dev.cam === 'top') { camera.position.set(P.x + bx * .01, P.y + 150, P.z + bz * .01); camera.lookAt(P.x, P.y, P.z); }
     else if (dev.cam === 'high') { camera.position.set(P.x + bx * 34, P.y + 26, P.z + bz * 34); camera.lookAt(P.x - bx * 10, P.y, P.z - bz * 10); }
     else { camera.position.copy(camAt); camera.lookAt(camTo); }
     if (dev.cam && dev.cam !== 'follow') scene.fog.far = 1000; camera.updateMatrixWorld();
     /* light: the shadows cover the ground ahead of you, moved in whole texels so they don't crawl */
     const tx = 52 / 1024, q = 16; v3.set(P.x - bx * q, 0, P.z - bz * q); v3.x = Math.round(v3.x / tx) * tx; v3.z = Math.round(v3.z / tx) * tx; v3.y = hAt(v3.x, v3.z); sun.target.position.copy(v3); sun.position.copy(v3).addScaledVector(SUN, 80);
-    if (night) { if (focus && focus.who) lamp.position.set((P.x + focus.who.x) / 2 - bz * .5, P.y + 1.5, (P.z + focus.who.z) / 2 + .3); else lamp.position.set(P.x + Math.cos(myHead) * .4 + Math.sin(myHead) * .5, P.y + 1.0, P.z - Math.sin(myHead) * .4 + Math.cos(myHead) * .5); }
+    if (night) { if (sit) lamp.position.set(lerp(P.x, sit.o.x, .55) - sit.px * .45, P.y + .75, lerp(P.z, sit.o.z, .55) - sit.pz * .45); else if (focus && focus.who) lamp.position.set((P.x + focus.who.x) / 2 - bz * .5, P.y + 1.5, (P.z + focus.who.z) / 2 + .3); else lamp.position.set(P.x + Math.cos(myHead) * .4 + Math.sin(myHead) * .5, P.y + 1.0, P.z - Math.sin(myHead) * .4 + Math.cos(myHead) * .5); }
     const gu = grass.material.uniforms; gu.uP.value.copy(P); gu.uC.value.set(P.x - bx * GL * .26, P.z - bz * GL * .26); gu.uLamp.value.set(lamp.position.x, lamp.position.y, lamp.position.z, night ? 1.3 : 0);
     for (const g of glints) { const f = .85 + .15 * Math.sin(t * 4 + g.k); g.g.scale.set(2.2 * f, 2.2 * f, 1); }
     for (const m of smoke) { const k = (t * .16 + m.k) % 1; m.s.position.set(m.at.x + k * k * 2.2 * U.wind.value, m.at.y + .8 + k * 2.6, m.at.z + Math.sin(k * 5 + m.k * 9) * .2); m.s.scale.setScalar((.4 + k * 1.5) * (1 - k * .75)); }
@@ -249,13 +277,34 @@ async function mount(cv, opt) {
   }
   if (opt.steady) setLevel(opt.steady - 1); weather(typeof opt.storm === 'string' ? opt.storm : 'thunderstorm'); requestAnimationFrame(tick);
   return {
-    slots, size: S, beasts, folk, me, herd, flora, map, hAt,
+    canvas: cv, slots, size: S, beasts, folk, me, herd, flora, map, hAt,
     debug() { return { P: [P.x, P.y, P.z].map(v => +v.toFixed(1)), target: target && [target.x, target.z].map(v => +v.toFixed(1)), paused, level, frame: +(slow * 1000).toFixed(0), tris: renderer.info.render.triangles, calls: renderer.info.render.calls, beasts: beasts.map(b => `${b.f.kind}:${b.state}:${Math.round(b.x)},${Math.round(b.z)}`), folk: folk.map(o => `${o.s.key}:${o.how}`), slots: slots.map(s => [s.key, +s.pos.x.toFixed(0), +s.pos.z.toFixed(0), +Math.hypot(P.x - s.pos.x, P.z - s.pos.z).toFixed(0)]) }; },
     devChanged() { setHour(); }, setLevel,
     teleport(key, dx = 3, dz = 3) { const s = slots.find(q => q.key === key); if (!s) return; P.set(s.pos.x + dx, hAt(s.pos.x + dx, s.pos.z + dz), s.pos.z + dz); target = null; camSet = false; near.delete(key); },
     place(x, z, y) { P.set(x, hAt(x, z), z); if (y !== undefined) { yaw = y; myHead = y + Math.PI; } target = null; camSet = false; },
     walkToSlot(key) { const s = slots.find(q => q.key === key); if (!s) return; near.delete(key); walkTo(s.pos.x, s.pos.z); },
-    pause(v) { paused = v; if (v) target = null; else focus = null; },
+    /* sit down with whoever waits at a slot; the canvas can be moved into another box first */
+    sit(key, { warm = 0, kind = 'ask', met = false } = {}) { const s = slots.find(q => q.key === key), o = s && s.who; if (!o) return false; const l = Math.hypot(P.x - o.x, P.z - o.z) || 1, seat = o.how === 'sit', ux = (P.x - o.x) / l, uz = (P.z - o.z) / l, gap = seat ? 1.55 : 1.5;
+      focus = { kind: s.kind, who: o }; paused = true; target = null; pace = closing = 0; hurting = false; stormP = 0; clouds.visible = false; if (falling) falling.visible = false;
+      sit = { o, seat, ux, uz, px: -uz, pz: ux, side: -1, tight: false, warm, soft: warm, kind, met, re: null, end: null, told: kind === 'own' ? 3.4 : 0, telling: 0, busy: false, lean: 0, pitch: 0, gust: 0, day: null, quiet: false, cut: true };
+      P.set(o.x + ux * gap, 0, o.z + uz * gap); P.y = hAt(P.x, P.z); myHead = Math.atan2(-ux, -uz); yaw = Math.atan2(ux, uz); stoopBy = Math.min(stoopBy, 8); if (me.extras['seat-crate']) me.extras['seat-crate'].visible = seat;
+      for (const f of [o.f, me]) for (const n in f.extras) if (/^carry-(?!lantern|strap|satchel)/.test(n)) f.extras[n].visible = false;      // they put down what they were carrying
+      for (const b of beasts) if (Math.hypot(b.x - P.x, b.z - P.z) < 5) { b.gone = true; b.f.group.visible = false; }
+      press.slip(0); transitioning = false; press.uniforms.fade.value = RM ? 0 : 1; resize(); setHour(); return true; },
+    get sitting() { return !!sit; }, set quiet(v) { if (sit) sit.quiet = v; },
+    /* what they'll do today, and whether you've given them what they wanted */
+    intent(kind, met, warm) { if (!sit) return; if (warm < sit.warm) sit.warm = warm; if (sit.kind !== kind && kind === 'own') sit.told = 3.4; if (met && !sit.met && sit.kind === kind && kind === 'doubt') sit.re = { k: 'nod', t: 0, d: 1.3 }; sit.kind = kind; sit.met = met; },
+    /* you've told them something. big: its size against what they need to hear, 0..1; warm: how far along they are now */
+    told({ big = 0, warm = 0, answer = false }) { if (!sit) return; const z = sit; z.warm = clamp(warm, 0, 1); z.telling = 1.5; z.told = 0; z.gust = clamp(big * 2.2, .1, 1);
+      if (big > .42 && !RM) { z.re = { k: 'start', t: -.45, d: 2.2 }; setTimeout(() => { if (alive && sit && !z.end && !z.busy) { z.busy = true; z.o.f.once(z.seat ? 'sit-laugh' : 'laugh', () => { z.busy = false; }, .3); setTimeout(() => { z.busy = false; }, 3200); } }, 1500); }
+      else z.re = { k: answer || big > .2 ? 'lean' : big > .07 ? 'nod' : 'away', t: -.45, d: big > .2 ? 2.2 : big > .07 ? 1.3 : 2.0 }; },
+    /* a day goes by over the two of you */
+    pass(let_down) { if (!sit) return; if (let_down) sit.re = { k: 'shake', t: 0, d: 1.5 }; if (!RM && !sit.day) sit.day = { t: 0, f: dayFrac, n: night }; },
+    end(how) { if (!sit) return; const z = sit; z.end = how; z.re = null; if (how === 'won') { z.warm = 1; z.re = { k: 'nod', t: 0, d: 1.4 }; } },
+    hand() { if (sit && !RM) sit.o.f.once(sit.seat ? 'sit-give' : 'give', null, .25); },
+    /* where their face is on the page, for whatever wants to fly to it */
+    faceRect() { if (!sit) return null; const r = cv.getBoundingClientRect(); sit.o.f.bones.head.getWorldPosition(v3); v3.y += .1; v3.project(camera); const w = r.height * .28, x = r.left + (v3.x + 1) / 2 * r.width, y = r.top + (1 - v3.y) / 2 * r.height; return { left: x - w / 2, right: x + w / 2, top: y - w / 2, bottom: y + w / 2, width: w, height: w, x: x - w / 2, y: y - w / 2 }; },
+    pause(v) { if (sit) return; paused = v; if (v) target = null; else focus = null; },
     /* move in on what you've walked up to: the person's face, or you kneeling over the thing */
     focus(key) { const s = slots.find(q => q.key === key); if (s && s.kind !== 'minigame') focus = { kind: s.kind, who: s.who && !s.who.gone ? s.who : null }; },
     startle(kind) { beasts.forEach(b => { if (b.f.kind === kind) setTimeout(() => alive && b.startle(P), R() * 700); }); },

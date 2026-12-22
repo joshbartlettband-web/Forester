@@ -6,12 +6,12 @@ Scripts that build each Wander biome as a gray-box you refine by hand, then expo
 |---|---|---|
 | `fetch_dem.py` | plain Python (numpy, Pillow) | Fetches real elevation from USGS 3DEP for each biome's spot in `biomes.json`. Writes `prototypes/sitting/wander/dem/<biome>.png` (16-bit) and `.json` (the real meters). |
 | `halsey_flora.py` | Blender | The plants, trees and landmarks. Plants and trees go to one shared file, `flora.glb`, that every biome plants from. |
-| `halsey_kit.py` | Blender | Puts a copy of each plant and landmark a biome needs in its `kit` collection. Still holds the simpler props for the six biomes not on the route yet. |
+| `halsey_kit.py` | Blender | Puts a copy of each plant and landmark a biome needs in its `kit` collection. Its own simple props are only a fallback now. |
 | `halsey_build.py` | Blender | Builds one biome: terrain, path and forks, water, slots, scatter. |
 | `halsey_export.py` | Blender | Checks the phone budget, then exports `prototypes/sitting/wander/<biome>.glb`. |
 | `halsey_loft.py` | Blender | Shared helpers for bodies: lofted shapes, skeletons, movements, export. |
-| `halsey_people.py` | Blender | The people kit: one skeleton, 49 parts, 11 movements. |
-| `halsey_animals.py` | Blender | Seven animals with their own skeletons and movements. |
+| `halsey_people.py` | Blender | The people kit: one skeleton, 49 parts, 19 movements. |
+| `halsey_animals.py` | Blender | Eleven animals with their own skeletons and movements. |
 | `glb_to_json.py` | Python | Converts .glb to embedded glTF (`<biome>.json`) for publishing; the artifact host won't serve .glb. The game tries `.json` first, then `.glb`. |
 
 The biomes, their facts and their dangers are in `prototypes/sitting/wander/biomes.json`, shared with the game. The `.blend` files are in `art/wander/`.
@@ -79,15 +79,25 @@ The `tuft` scatter is only for looking at in Blender. The game grows its own gra
 
 Draco compression is off. If your Blender has it, the export is smaller, but the game would then need the Draco decoder; ask before turning it on.
 
-## The biomes built so far
+## The biomes
 
-| Biome | Real relief in the patch | Triangles | File |
+Land and landmarks only; the game adds the plants.
+
+| Biome | File | Triangles | Size |
 |---|---|---|---|
-| The planted forest (Halsey) | 38 m over 0.8 km | 44,105 | 3.2 MB |
-| The Sandhills (near Thedford) | 45 m over 1.2 km | 46,006 | 3.8 MB |
-| The Loup valleys (near Burwell) | 18 m over 1.0 km | 31,579 | 2.5 MB |
-| The Platte (near Gibbon) | 5 m over 1.2 km | 33,259 | 2.7 MB |
-| The farm country (near York) | 18 m over 1.4 km | 25,823 | 2.0 MB |
-| The Missouri bluffs (Ponca) | 82 m over 1.0 km | 43,625 | 3.7 MB |
+| The planted forest (Halsey) | `forest` | 18,970 | 0.48 MB |
+| The Sandhills (near Thedford) | `sandhills` | 19,780 | 0.53 MB |
+| The Loup valleys (near Burwell) | `loup` | 19,702 | 0.50 MB |
+| The Platte (near Gibbon) | `platte` | 19,130 | 0.47 MB |
+| The farm country (near York) | `pivots` | 20,848 | 0.53 MB |
+| The Missouri bluffs (Ponca) | `bluffs` | 19,124 | 0.47 MB |
+| Shortgrass and badlands | `shortgrass` | 19,860 | 0.52 MB |
+| The Pine Ridge | `pineridge` | 19,933 | 0.55 MB |
+| The Niobrara valley | `niobrara` | 21,096 | 0.63 MB |
+| The Loess Canyons | `loess` | 19,432 | 0.50 MB |
+| The Rainwater Basin | `rainwater` | 19,320 | 0.47 MB |
+| The salt marshes at Lincoln | `saline` | 19,632 | 0.50 MB |
 
-The six off-route biomes are built too (`.blend` only): Pine Ridge, shortgrass and badlands, Niobrara, Rainwater Basin, Loess Canyons, and the salt marshes at Lincoln. Export them once routes branch to them.
+All twelve are in the game. Each Survey's road passes through nine of them (`route` in `prototypes/sitting/gen.js`).
+
+**Bare ground** (badlands clay, salt, burned slopes, lakebeds) is painted into the terrain's vertex color: red and green hold the shade, and blue is lowered where nothing should grow. Paint blue down in Vertex Paint to clear a patch.
